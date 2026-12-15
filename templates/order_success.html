@@ -1,0 +1,145 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Order Successful | EcoBasket AI</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f0f8f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .box {
+            background: white;
+            padding: 35px;
+            max-width: 550px;
+            width: 100%;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+        }
+
+        .success {
+            font-size: 65px;
+        }
+
+        h1 {
+            color: #237a45;
+            margin: 15px 0;
+        }
+
+        .details {
+            background: #f3f8f1;
+            padding: 18px;
+            border-radius: 10px;
+            margin-top: 20px;
+            text-align: left;
+            line-height: 1.8;
+        }
+
+        .items {
+            text-align: left;
+            margin-top: 20px;
+        }
+
+        .item {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        button {
+            background: #237a45;
+            color: white;
+            border: none;
+            padding: 13px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 25px;
+            font-size: 15px;
+        }
+
+        button:hover {
+            background: #185d32;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="box">
+
+    <div class="success">🎉</div>
+
+    <h1>Order Placed Successfully!</h1>
+
+    <p>Thank you for shopping with EcoBasket AI.</p>
+
+    <div class="details">
+
+        <strong>Order ID:</strong> #{{ order['id'] }}<br>
+
+        <strong>Customer:</strong> {{ order['customer_name'] }}<br>
+
+        <strong>Phone:</strong> {{ order['phone'] }}<br>
+
+        <strong>Address:</strong> {{ order['address'] }}<br>
+
+        <strong>Payment:</strong> {{ order['payment_method'] }}<br>
+
+        <strong>Payment Status:</strong> {{ order['payment_status'] }}<br>
+
+        <strong>Order Status:</strong> {{ order['order_status'] }}<br>
+
+    </div>
+
+    <div class="items">
+
+        <h3>Ordered Products</h3>
+
+        {% for item in order_items %}
+
+        <div class="item">
+
+            <span>
+                {{ item['product_name'] }}
+                × {{ item['quantity'] }}
+            </span>
+
+            <strong>
+                ₹{{ "%.2f"|format(item['price'] * item['quantity']) }}
+            </strong>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    <h2 style="color:#237a45;margin-top:20px;">
+        Total: ₹{{ "%.2f"|format(order['total_amount']) }}
+    </h2>
+
+    <a href="{{ url_for('home') }}">
+        <button>Continue Shopping</button>
+    </a>
+
+</div>
+
+</body>
+</html>

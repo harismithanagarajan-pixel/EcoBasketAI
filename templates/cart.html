@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>My Cart | EcoBasket AI</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #f5faf5;
+            font-family: Arial, sans-serif;
+            margin: 0;
+        }
+
+        .cart-container {
+            max-width: 1100px;
+            margin: 50px auto;
+            padding: 25px;
+        }
+
+        .cart-title {
+            text-align: center;
+            color: #247a42;
+            margin-bottom: 35px;
+        }
+
+        .cart-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+
+        .cart-table th,
+        .cart-table td {
+            padding: 18px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+        }
+
+        .cart-table th {
+            background: #247a42;
+            color: white;
+        }
+
+        .product-icon {
+            font-size: 25px;
+            margin-right: 8px;
+        }
+
+        .quantity-input {
+            width: 65px;
+            padding: 9px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .cart-btn {
+            padding: 9px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            color: white;
+            background: #247a42;
+            margin: 3px;
+        }
+
+        .cart-btn:hover,
+        .checkout-btn:hover {
+            opacity: 0.85;
+        }
+
+        .remove-btn {
+            background: #dc3545;
+        }
+
+        .cart-summary {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            max-width: 400px;
+            margin: 30px 0 0 auto;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+
+        .cart-summary h2 {
+            color: #247a42;
+        }
+
+        .cart-summary h3 {
+            color: #247a42;
+            margin-top: 20px;
+        }
+
+        .checkout-btn {
+            display: block;
+            text-align: center;
+            background: #247a42;
+            color: white;
+            padding: 13px;
+            text-decoration: none;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .continue-btn {
+            background: #f0a83c;
+            color: #222;
+        }
+
+        .empty-cart {
+            text-align: center;
+            padding: 60px 20px;
+            background: white;
+            border-radius: 12px;
+        }
+
+        .empty-cart h2 {
+            color: #247a42;
+        }
+
+        .empty-cart a {
+            display: inline-block;
+            margin-top: 15px;
+            color: white;
+            background: #247a42;
+            padding: 12px 22px;
+            border-radius: 8px;
+            text-decoration: none;
+        }
+
+        .message {
+            background: #e5f5e8;
+            color: #247a42;
+            padding: 12px;
+            border-radius: 7px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        @media(max-width: 700px) {
+            .cart-container {
+                overflow-x: auto;
+            }
+
+            .cart-table {
+                min-width: 700px;
+            }
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <div class="cart-container">
+
+        <h1 class="cart-title">
+            🛒 My EcoBasket Shopping Cart
+        </h1>
+
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="message">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% if cart_items %}
+
+        <table class="cart-table">
+
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Quantity</th>
+                    <th>Subtotal</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for item in cart_items %}
+
+                <tr>
+
+                    <td>
+                        <span class="product-icon">
+                            {{ item['image'] or '🛒' }}
+                        </span>
+
+                        {{ item['name'] }}
+                    </td>
+
+                    <td>
+                        {{ item['category'] }}
+                    </td>
+
+                    <td>
+                        ₹{{ "%.2f"|format(item['price']) }}
+                    </td>
+
+                    <td>
+
+                        <form method="POST"
+                              action="{{ url_for('update_cart', item_id=item['id']) }}">
+
+                            <input
+                                type="number"
+                                name="quantity"
+                                class="quantity-input"
+                                value="{{ item['quantity'] }}"
+                                min="1"
+                                max="{{ item['stock'] }}"
+                                required>
+
+                            <button type="submit" class="cart-btn">
+                                Update
+                            </button>
+
+                        </form>
+
+                    </td>
+
+                    <td>
+                        ₹{{ "%.2f"|format(item['subtotal']) }}
+                    </td>
+
+                    <td>
+
+                        <form method="POST"
+                              action="{{ url_for('remove_cart_item', item_id=item['id']) }}">
+
+                            <button
+                                type="submit"
+                                class="cart-btn remove-btn"
+                                onclick="return confirm('Remove this product from your cart?')">
+
+                                Remove
+
+                            </button>
+
+                        </form>
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+        <div class="cart-summary">
+
+            <h2>📦 Order Summary</h2>
+
+            <hr>
+
+            <p>
+                Different Products:
+                <strong>{{ cart_items|length }}</strong>
+            </p>
+
+            <h3>
+                Total Amount:
+                ₹{{ "%.2f"|format(total) }}
+            </h3>
+
+            <a href="{{ url_for('home') }}"
+               class="checkout-btn continue-btn">
+
+                ← Continue Shopping
+
+            </a>
+
+            <a href="{{ url_for('checkout') }}"
+               class="checkout-btn">
+
+                Proceed to Checkout →
+
+            </a>
+
+        </div>
+
+        {% else %}
+
+        <div class="empty-cart">
+
+            <h2>🛍️ Your Cart is Empty!</h2>
+
+            <p>
+                You haven't added any products to your cart yet.
+            </p>
+
+            <a href="{{ url_for('home') }}">
+                Start Shopping →
+            </a>
+
+        </div>
+
+        {% endif %}
+
+    </div>
+
+</body>
+
+</html>

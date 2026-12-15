@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>EcoBasket AI | Checkout</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f3f8f1;
+            color: #263b2b;
+        }
+
+        header {
+            background: #237a45;
+            color: white;
+            padding: 20px 8%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h2 {
+            font-size: 24px;
+        }
+
+        header a {
+            color: white;
+            text-decoration: none;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #237a45;
+        }
+
+        .checkout-layout {
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 25px;
+        }
+
+        .card {
+            background: white;
+            padding: 28px;
+            border-radius: 14px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.07);
+        }
+
+        h3 {
+            color: #237a45;
+            margin-bottom: 22px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #d4dfd3;
+            border-radius: 7px;
+            margin-bottom: 18px;
+            font-size: 14px;
+        }
+
+        textarea {
+            height: 100px;
+            resize: vertical;
+        }
+
+        .payment-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            padding: 13px;
+            background: #f5faf4;
+            border-radius: 8px;
+        }
+
+        .payment-option input {
+            width: auto;
+            margin: 0;
+        }
+
+        .payment-option label {
+            margin: 0;
+            cursor: pointer;
+        }
+
+        .order-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 14px 0;
+            border-bottom: 1px solid #e8eee7;
+            gap: 12px;
+        }
+
+        .order-item small {
+            color: #777;
+        }
+
+        .total {
+            display: flex;
+            justify-content: space-between;
+            font-size: 20px;
+            font-weight: bold;
+            color: #237a45;
+            margin-top: 22px;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: #237a45;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+
+        button:hover {
+            background: #185d32;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 30px;
+        }
+
+        @media(max-width: 750px) {
+            .checkout-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>🌿 EcoBasket AI</h2>
+    <a href="{{ url_for('cart') }}">← Back to Cart</a>
+</header>
+
+<div class="container">
+
+    <h1>🛒 Secure Checkout</h1>
+
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                <p style="background:#fff3cd;padding:12px;margin-bottom:15px;border-radius:7px;">
+                    {{ message }}
+                </p>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    {% if cart_items %}
+
+    <form method="POST" action="{{ url_for('checkout') }}">
+
+        <div class="checkout-layout">
+
+            <!-- CUSTOMER DETAILS -->
+
+            <div class="card">
+
+                <h3>📦 Delivery Details</h3>
+
+                <label>Customer Name</label>
+                <input
+                    type="text"
+                    name="customer_name"
+                    value="{{ customer_name }}"
+                    required
+                >
+
+                <label>Phone Number</label>
+                <input
+                    type="tel"
+                    name="phone"
+                    value="{{ phone }}"
+                    pattern="[0-9]{10}"
+                    maxlength="10"
+                    required
+                >
+
+                <label>Delivery Address</label>
+                <textarea
+                    name="address"
+                    placeholder="Enter your complete delivery address"
+                    required
+                ></textarea>
+
+                <h3>💳 Payment Method</h3>
+
+                <div class="payment-option">
+                    <input
+                        type="radio"
+                        name="payment_method"
+                        id="cod"
+                        value="Cash on Delivery"
+                        checked
+                    >
+                    <label for="cod">💵 Cash on Delivery</label>
+                </div>
+
+                <div class="payment-option">
+                    <input
+                        type="radio"
+                        name="payment_method"
+                        id="upi"
+                        value="UPI"
+                    >
+                    <label for="upi">📱 UPI Payment (Demo selection)</label>
+                </div>
+
+            </div>
+
+
+            <!-- ORDER SUMMARY -->
+
+            <div class="card">
+
+                <h3>🧺 Order Summary</h3>
+
+                {% for item in cart_items %}
+
+                <div class="order-item">
+
+                    <div>
+                        <strong>{{ item['name'] }}</strong>
+                        <br>
+                        <small>Quantity: {{ item['quantity'] }}</small>
+                    </div>
+
+                    <strong>
+                        ₹{{ "%.2f"|format(item['subtotal']) }}
+                    </strong>
+
+                </div>
+
+                {% endfor %}
+
+                <div class="total">
+                    <span>Total</span>
+                    <span>₹{{ "%.2f"|format(total) }}</span>
+                </div>
+
+                <button type="submit">
+                    Place Order →
+                </button>
+
+            </div>
+
+        </div>
+
+    </form>
+
+    {% else %}
+
+    <div class="card empty">
+
+        <h2>Your cart is empty! 🛒</h2>
+
+        <p style="margin:15px 0;">
+            Add products before proceeding to checkout.
+        </p>
+
+        <a href="{{ url_for('home') }}">
+            Continue Shopping
+        </a>
+
+    </div>
+
+    {% endif %}
+
+</div>
+
+</body>
+</html>

@@ -7,66 +7,237 @@
 
     <title>Edit Grocery | EcoBasket AI</title>
 
-    <link rel="stylesheet"
-    href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f0f8f1;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background: white;
+            padding: 35px;
+            border-radius: 18px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #238636;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #777;
+            margin-bottom: 30px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 20px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 15px;
+            outline: none;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: #238636;
+            box-shadow: 0 0 5px rgba(35, 134, 54, 0.3);
+        }
+
+        .buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        button,
+        .back-btn {
+            flex: 1;
+            padding: 13px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            text-align: center;
+            text-decoration: none;
+        }
+
+        button {
+            background: #238636;
+            color: white;
+        }
+
+        button:hover {
+            background: #176b2a;
+        }
+
+        .back-btn {
+            background: #e5e7eb;
+            color: #333;
+        }
+
+        .back-btn:hover {
+            background: #d1d5db;
+        }
+
+        .flash {
+            padding: 12px;
+            margin-bottom: 18px;
+            border-radius: 8px;
+            background: #e8f5e9;
+            color: #238636;
+            text-align: center;
+        }
+
+        @media(max-width: 480px) {
+            .container {
+                padding: 22px;
+            }
+
+            .buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
 </head>
 
-<body class="inventory-body">
+<body>
 
-    <div class="edit-container">
+    <div class="container">
 
-        <h1>✏️ Edit Grocery</h1>
+        <h1>🥬 Edit Grocery</h1>
 
-        <form method="POST">
+        <p class="subtitle">
+            Update your grocery details
+        </p>
 
-            <label>Grocery Name</label>
-            <input type="text" name="name"
-            value="{{ grocery.name }}" required>
-
-            <label>Category</label>
-
-            <select name="category" required>
-                {% for category in ['Vegetables','Fruits','Dairy','Grains','Other'] %}
-                    <option value="{{ category }}"
-                    {% if grocery.category == category %}selected{% endif %}>
-                        {{ category }}
-                    </option>
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="flash">
+                        {{ message }}
+                    </div>
                 {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Edit Grocery Form -->
+        <form method="POST"
+              action="{{ url_for('edit_grocery', id=grocery['id']) }}">
+
+            <label for="item_name">Grocery Name</label>
+
+            <input
+                type="text"
+                id="item_name"
+                name="item_name"
+                value="{{ grocery['item_name'] }}"
+                placeholder="Enter grocery name"
+                required
+            >
+
+            <label for="category">Category</label>
+
+            <select id="category" name="category" required>
+
+                <option value="Fruits"
+                    {% if grocery['category'] == 'Fruits' %}selected{% endif %}>
+                    Fruits
+                </option>
+
+                <option value="Vegetables"
+                    {% if grocery['category'] == 'Vegetables' %}selected{% endif %}>
+                    Vegetables
+                </option>
+
+                <option value="Dairy"
+                    {% if grocery['category'] == 'Dairy' %}selected{% endif %}>
+                    Dairy
+                </option>
+
+                <option value="Bakery"
+                    {% if grocery['category'] == 'Bakery' %}selected{% endif %}>
+                    Bakery
+                </option>
+
+                <option value="Other"
+                    {% if grocery['category'] == 'Other' %}selected{% endif %}>
+                    Other
+                </option>
+
             </select>
 
-            <label>Quantity</label>
-            <input type="number" name="quantity"
-            value="{{ grocery.quantity }}" min="0.01"
-            step="0.01" required>
+            <label for="quantity">Quantity</label>
 
-            <label>Unit</label>
+            <input
+                type="number"
+                id="quantity"
+                name="quantity"
+                value="{{ grocery['quantity'] }}"
+                min="1"
+                required
+            >
 
-            <select name="unit" required>
-                {% for unit in ['kg','grams','pieces','litres','packets'] %}
-                    <option value="{{ unit }}"
-                    {% if grocery.unit == unit %}selected{% endif %}>
-                        {{ unit }}
-                    </option>
-                {% endfor %}
-            </select>
+            <label for="unit">Unit</label>
 
-            <label>Purchase Date</label>
-            <input type="date" name="purchase_date"
-            value="{{ grocery.purchase_date }}" required>
+            <input
+                type="text"
+                id="unit"
+                name="unit"
+                value="{{ grocery['unit'] if 'unit' in grocery.keys() and grocery['unit'] else '' }}"
+                placeholder="Example: kg, grams, pieces"
+            >
 
-            <label>Expiry Date</label>
-            <input type="date" name="expiry_date"
-            value="{{ grocery.expiry_date }}" required>
+            <label for="expiry_date">Expiry Date</label>
 
-            <button type="submit" class="add-btn">
-                Update Grocery
-            </button>
+            <input
+                type="date"
+                id="expiry_date"
+                name="expiry_date"
+                value="{{ grocery['expiry_date'] }}"
+                required
+            >
+
+            <div class="buttons">
+
+                <button type="submit">
+                    💾 Update Grocery
+                </button>
+
+                <a href="{{ url_for('dashboard') }}" class="back-btn">
+                    Cancel
+                </a>
+
+            </div>
 
         </form>
-
-        <a href="{{ url_for('inventory') }}" class="back-btn">
-            ← Back to Inventory
-        </a>
 
     </div>
 
