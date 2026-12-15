@@ -808,4 +808,741 @@
 
 </body>
 
+</html><!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>EcoBasket AI | Smart Grocery Shopping</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f7faf5;
+            color: #263b2b;
+        }
+
+        /* HEADER */
+
+        header {
+            background: white;
+            padding: 18px 7%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            color: #218838;
+            font-size: 23px;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        nav {
+            display: flex;
+            align-items: center;
+            gap: 22px;
+            flex-wrap: wrap;
+        }
+
+        nav a {
+            text-decoration: none;
+            color: #344438;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        nav a:hover {
+            color: #218838;
+        }
+
+        .cart-link {
+            background: #e8f5e9;
+            color: #218838;
+            padding: 10px 16px;
+            border-radius: 20px;
+        }
+
+        /* HERO */
+
+        .hero {
+            margin: 35px 7%;
+            padding: 65px 25px;
+            text-align: center;
+            color: white;
+            border-radius: 15px;
+            background: linear-gradient(120deg, #176b35, #38a653);
+        }
+
+        .hero h1 {
+            font-size: 36px;
+            margin-bottom: 15px;
+        }
+
+        .hero p {
+            font-size: 16px;
+            line-height: 1.7;
+        }
+
+        .hero-btn {
+            display: inline-block;
+            margin-top: 25px;
+            background: white;
+            color: #218838;
+            padding: 13px 25px;
+            border-radius: 7px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        /* SEARCH */
+
+        .search-section {
+            padding: 20px 7%;
+            text-align: center;
+        }
+
+        .search-form {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .search-form input {
+            width: 55%;
+            max-width: 500px;
+            padding: 13px;
+            border: 1px solid #cdd8ce;
+            border-radius: 7px;
+            outline: none;
+        }
+
+        .search-form button {
+            padding: 13px 25px;
+            background: #218838;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        /* SECTION */
+
+        .section {
+            padding: 35px 7%;
+        }
+
+        .section-title {
+            text-align: center;
+            color: #176b35;
+            margin-bottom: 30px;
+            font-size: 27px;
+        }
+
+        /* CATEGORIES */
+
+        .categories {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .category-btn {
+            text-decoration: none;
+            padding: 12px 23px;
+            border-radius: 25px;
+            background: white;
+            color: #218838;
+            border: 1px solid #c8e6c9;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        .category-btn:hover,
+        .category-btn.active {
+            background: #218838;
+            color: white;
+        }
+
+        /* PRODUCTS */
+
+        .products {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 22px;
+        }
+
+        .product-card {
+            background: white;
+            border-radius: 12px;
+            padding: 22px;
+            text-align: center;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+            transition: 0.3s;
+        }
+
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 7px 18px rgba(0,0,0,0.1);
+        }
+
+        .product-image {
+            font-size: 55px;
+            margin-bottom: 15px;
+        }
+
+        .product-card h3 {
+            color: #176b35;
+            margin-bottom: 8px;
+        }
+
+        .product-card p {
+            color: #777;
+            font-size: 13px;
+            margin-bottom: 10px;
+            line-height: 1.5;
+        }
+
+        .price {
+            font-size: 19px;
+            font-weight: bold;
+            color: #218838;
+            margin: 12px 0;
+        }
+
+        .stock {
+            font-size: 12px;
+            color: #777;
+            margin-bottom: 12px;
+        }
+
+        .add-btn {
+            width: 100%;
+            background: #218838;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .add-btn:hover {
+            background: #176b35;
+        }
+
+        .add-btn:disabled {
+            background: #999;
+            cursor: not-allowed;
+        }
+
+        /* PROMO BANNER */
+
+        .promo {
+            margin: 35px 7%;
+            padding: 35px;
+            text-align: center;
+            background: linear-gradient(120deg, #176b35, #38a653);
+            color: white;
+            border-radius: 12px;
+        }
+
+        .promo h2 {
+            margin-bottom: 12px;
+        }
+
+        /* AI FEATURES */
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+        }
+
+        .feature-card {
+            display: block;
+            text-decoration: none;
+            color: inherit;
+            background: white;
+            text-align: center;
+            padding: 28px 18px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+            transition: 0.3s ease;
+            border: 1px solid transparent;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-7px);
+            border-color: #a5d6a7;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        }
+
+        .feature-icon {
+            font-size: 35px;
+            margin-bottom: 15px;
+        }
+
+        .feature-card h3 {
+            color: #218838;
+            margin-bottom: 12px;
+            font-size: 17px;
+        }
+
+        .feature-card p {
+            color: #777;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .feature-link {
+            display: inline-block;
+            margin-top: 15px;
+            color: #218838;
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        /* FOOTER */
+
+        footer {
+            background: #123d25;
+            color: white;
+            text-align: center;
+            padding: 35px 15px;
+            margin-top: 35px;
+        }
+
+        footer h2 {
+            margin-bottom: 10px;
+        }
+
+        footer p {
+            margin: 8px 0;
+            font-size: 13px;
+        }
+
+        /* NOTIFICATION */
+
+        #notification {
+            position: fixed;
+            top: 90px;
+            right: 20px;
+            background: #218838;
+            color: white;
+            padding: 15px 22px;
+            border-radius: 8px;
+            display: none;
+            z-index: 200;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        /* RESPONSIVE */
+
+        @media(max-width: 1000px) {
+            .products {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .features {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media(max-width: 600px) {
+            header {
+                justify-content: center;
+            }
+
+            nav {
+                justify-content: center;
+                gap: 12px;
+            }
+
+            .hero h1 {
+                font-size: 27px;
+            }
+
+            .products,
+            .features {
+                grid-template-columns: 1fr;
+            }
+
+            .search-form input {
+                width: 100%;
+            }
+        }
+
+    </style>
+</head>
+
+<body>
+
+    <!-- HEADER -->
+
+    <header>
+
+        <a href="{{ url_for('home') }}" class="logo">
+            🛒 EcoBasket AI
+        </a>
+
+        <nav>
+
+            <a href="{{ url_for('home') }}">Home</a>
+
+            <a href="#categories">Categories</a>
+
+            <a href="#products">Products</a>
+
+            <a href="{{ url_for('dashboard') }}">Dashboard</a>
+
+            <a href="{{ url_for('cart') }}" class="cart-link">
+                🛒 Cart
+                <span id="cart-count">{{ cart_count }}</span>
+            </a>
+
+            <a href="{{ url_for('logout') }}">Logout</a>
+
+        </nav>
+
+    </header>
+
+
+    <!-- NOTIFICATION -->
+
+    <div id="notification"></div>
+
+
+    <!-- HERO SECTION -->
+
+    <section class="hero">
+
+        <h1>🌿 Welcome to EcoBasket AI</h1>
+
+        <p>
+            Shop fresh. Live healthy. Waste less.
+            <br>
+            Your intelligent grocery shopping destination.
+        </p>
+
+        <a href="#products" class="hero-btn">
+            Explore Products →
+        </a>
+
+    </section>
+
+
+    <!-- SEARCH -->
+
+    <section class="search-section">
+
+        <form method="GET"
+              action="{{ url_for('home') }}"
+              class="search-form">
+
+            <input
+                type="text"
+                name="search"
+                placeholder="Search fruits, vegetables and groceries..."
+                value="{{ search }}"
+            >
+
+            <button type="submit">
+                🔍 Search
+            </button>
+
+        </form>
+
+    </section>
+
+
+    <!-- CATEGORIES -->
+
+    <section class="section" id="categories">
+
+        <h2 class="section-title">
+            Shop By Categories
+        </h2>
+
+        <div class="categories">
+
+            <a href="{{ url_for('home') }}"
+               class="category-btn {% if not selected_category or selected_category == 'all' %}active{% endif %}">
+                All
+            </a>
+
+            <a href="{{ url_for('home', category='Fruits') }}"
+               class="category-btn {% if selected_category == 'Fruits' %}active{% endif %}">
+                🍎 Fruits
+            </a>
+
+            <a href="{{ url_for('home', category='Vegetables') }}"
+               class="category-btn {% if selected_category == 'Vegetables' %}active{% endif %}">
+                🥕 Vegetables
+            </a>
+
+            <a href="{{ url_for('home', category='Dairy') }}"
+               class="category-btn {% if selected_category == 'Dairy' %}active{% endif %}">
+                🥛 Dairy
+            </a>
+
+            <a href="{{ url_for('home', category='Bakery') }}"
+               class="category-btn {% if selected_category == 'Bakery' %}active{% endif %}">
+                🍞 Bakery
+            </a>
+
+            <a href="{{ url_for('home', category='Snacks') }}"
+               class="category-btn {% if selected_category == 'Snacks' %}active{% endif %}">
+                🍿 Snacks
+            </a>
+
+            <a href="{{ url_for('home', category='Beverages') }}"
+               class="category-btn {% if selected_category == 'Beverages' %}active{% endif %}">
+                🧃 Beverages
+            </a>
+
+        </div>
+
+    </section>
+
+
+    <!-- PRODUCTS -->
+
+    <section class="section" id="products">
+
+        <h2 class="section-title">
+            🛍️ Our Grocery Products
+        </h2>
+
+        <div class="products">
+
+            {% for product in products %}
+
+                <div class="product-card">
+
+                    <div class="product-image">
+                        {{ product['image'] or '🛒' }}
+                    </div>
+
+                    <h3>
+                        {{ product['name'] }}
+                    </h3>
+
+                    <p>
+                        {{ product['description'] }}
+                    </p>
+
+                    <div class="price">
+                        ₹{{ "%.2f"|format(product['price']) }}
+                    </div>
+
+                    <div class="stock">
+                        Available: {{ product['stock'] }}
+                    </div>
+
+                    <button
+                        class="add-btn"
+                        onclick="addToCart({{ product['id'] }})"
+                        {% if product['stock'] <= 0 %}disabled{% endif %}
+                    >
+                        🛒 Add to Cart
+                    </button>
+
+                </div>
+
+            {% else %}
+
+                <p style="text-align:center; grid-column:1/-1;">
+                    No products found. Try another search.
+                </p>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+
+    <!-- PROMO BANNER -->
+
+    <section class="promo">
+
+        <h2>🌱 Shop Smart. Waste Less.</h2>
+
+        <p>
+            Make smarter grocery choices with EcoBasket AI.
+            Save money, maintain freshness and help reduce food waste.
+        </p>
+
+    </section>
+
+
+    <!-- AI FEATURES -->
+
+    <section class="section">
+
+        <h2 class="section-title">
+            🤖 AI Features of EcoBasket AI
+        </h2>
+
+        <div class="features"
+             style="grid-template-columns: 1fr; max-width: 350px; margin: auto;">
+
+            <!-- AI FRESHNESS DETECTION -->
+
+            <a href="{{ url_for('predict') }}"
+               class="feature-card">
+
+                <div class="feature-icon">
+                    🤖
+                </div>
+
+                <h3>
+                    AI Freshness Detection
+                </h3>
+
+                <p>
+                    Identify whether fruits are fresh or rotten
+                    using image-based AI prediction.
+                </p>
+
+                <span class="feature-link">
+                    Try AI Detection →
+                </span>
+
+            </a>
+
+        </div>
+
+    </section>
+
+
+    <!-- FOOTER -->
+
+    <footer>
+
+        <h2>🛒 EcoBasket AI</h2>
+
+        <p>
+            Smart Grocery Shopping & Food Management
+        </p>
+
+        <p>
+            Making every grocery choice smarter and greener 🌱
+        </p>
+
+        <p>
+            © 2026 EcoBasket AI. All Rights Reserved.
+        </p>
+
+    </footer>
+
+
+    <!-- JAVASCRIPT -->
+
+    <script>
+
+        function showNotification(message) {
+
+            const notification =
+                document.getElementById("notification");
+
+            notification.innerText = message;
+
+            notification.style.display = "block";
+
+            setTimeout(function () {
+
+                notification.style.display = "none";
+
+            }, 3000);
+
+        }
+
+
+        function addToCart(productId) {
+
+            fetch("{{ url_for('add_to_cart') }}", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+
+                    product_id: productId,
+
+                    quantity: 1
+
+                })
+
+            })
+
+            .then(response => response.json())
+
+            .then(data => {
+
+                if (data.success) {
+
+                    showNotification(data.message);
+
+                    if (data.cart_count !== undefined) {
+
+                        document.getElementById("cart-count")
+                            .innerText = data.cart_count;
+
+                    }
+
+                } else {
+
+                    if (data.login_required) {
+
+                        window.location.href =
+                            "{{ url_for('login') }}";
+
+                    } else {
+
+                        showNotification(data.message);
+
+                    }
+
+                }
+
+            })
+
+            .catch(error => {
+
+                console.error("Cart Error:", error);
+
+                showNotification(
+                    "Unable to add product. Please try again."
+                );
+
+            });
+
+        }
+
+    </script>
+
+</body>
+
 </html>

@@ -4,7 +4,6 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Dashboard | EcoBasket AI</title>
 
     <style>
@@ -19,8 +18,6 @@
             background: #f4f9f4;
             color: #333;
         }
-
-        /* HEADER */
 
         header {
             background: #218838;
@@ -53,8 +50,6 @@
             color: #d4ffd9;
         }
 
-        /* MAIN CONTAINER */
-
         .container {
             width: 90%;
             max-width: 1250px;
@@ -73,8 +68,6 @@
         .welcome p {
             color: #666;
         }
-
-        /* FLASH MESSAGES */
 
         .flash {
             background: #d4edda;
@@ -123,6 +116,67 @@
             background: #dc3545;
         }
 
+        /* FEATURE CARDS */
+
+        .section-title {
+            color: #218838;
+            margin-bottom: 20px;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .feature-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+            text-align: center;
+            transition: 0.3s;
+            border-top: 4px solid #28a745;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 7px 18px rgba(0,0,0,0.12);
+        }
+
+        .feature-icon {
+            font-size: 38px;
+            margin-bottom: 12px;
+        }
+
+        .feature-card h3 {
+            color: #218838;
+            margin-bottom: 10px;
+        }
+
+        .feature-card p {
+            color: #666;
+            font-size: 14px;
+            line-height: 1.6;
+            min-height: 45px;
+            margin-bottom: 18px;
+        }
+
+        .feature-btn {
+            display: inline-block;
+            background: #218838;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .feature-btn:hover {
+            background: #176b2a;
+        }
+
         /* SECTIONS */
 
         .section {
@@ -156,8 +210,7 @@
             margin-bottom: 8px;
         }
 
-        input,
-        select {
+        input, select {
             padding: 12px;
             border: 1px solid #ccc;
             border-radius: 7px;
@@ -165,8 +218,7 @@
             outline: none;
         }
 
-        input:focus,
-        select:focus {
+        input:focus, select:focus {
             border-color: #218838;
         }
 
@@ -197,8 +249,7 @@
             min-width: 750px;
         }
 
-        th,
-        td {
+        th, td {
             padding: 14px;
             text-align: center;
             border-bottom: 1px solid #eee;
@@ -238,10 +289,9 @@
             color: #721c24;
         }
 
-        /* ACTION BUTTONS */
+        /* BUTTONS */
 
-        .edit-btn,
-        .delete-btn {
+        .edit-btn, .delete-btn {
             padding: 8px 12px;
             border-radius: 5px;
             text-decoration: none;
@@ -285,14 +335,15 @@
             padding: 20px;
         }
 
-        /* AI BUTTON */
+        /* AI FRESHNESS DETECTION */
 
         .ai-box {
             background: linear-gradient(120deg, #218838, #5cb85c);
             color: white;
-            padding: 25px;
+            padding: 30px;
             border-radius: 12px;
             text-align: center;
+            margin-top: 30px;
         }
 
         .ai-box h2 {
@@ -318,8 +369,6 @@
             background: #e5ffe9;
         }
 
-        /* FOOTER */
-
         footer {
             background: #176b2a;
             color: white;
@@ -328,14 +377,9 @@
             margin-top: 40px;
         }
 
-        /* RESPONSIVE */
-
         @media(max-width: 768px) {
-
-            .stats {
-                grid-template-columns: 1fr;
-            }
-
+            .stats,
+            .feature-grid,
             .form-grid {
                 grid-template-columns: 1fr;
             }
@@ -352,447 +396,381 @@
                 width: 94%;
             }
         }
-
     </style>
-
 </head>
 
 <body>
 
-    <!-- HEADER -->
+<header>
+    <h2>🥬 EcoBasket AI</h2>
 
-    <header>
+    <nav>
+        <a href="{{ url_for('home') }}">Home</a>
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('predict') }}">AI Freshness Detection</a>
+        <a href="{{ url_for('cart') }}">Cart</a>
+        <a href="{{ url_for('logout') }}">Logout</a>
+    </nav>
+</header>
 
-        <h2>🥬 EcoBasket AI</h2>
+<div class="container">
 
-        <nav>
-            <a href="{{ url_for('home') }}">Home</a>
-            <a href="{{ url_for('dashboard') }}">Dashboard</a>
-            <a href="{{ url_for('predict') }}">AI Detection</a>
-            <a href="{{ url_for('logout') }}">Logout</a>
-        </nav>
+    <!-- WELCOME -->
 
-    </header>
+    <div class="welcome">
+        <h1>Welcome, {{ session.get('user_name', 'User') }}! 👋</h1>
+        <p>Manage your groceries, shop smarter and reduce food waste.</p>
+    </div>
 
+    <!-- FLASH MESSAGES -->
 
-    <div class="container">
-
-        <!-- WELCOME -->
-
-        <div class="welcome">
-
-            <h1>
-                Welcome, {{ session.get('user_name', 'User') }}! 👋
-            </h1>
-
-            <p>
-                Manage your groceries, monitor freshness and reduce food waste.
-            </p>
-
-        </div>
-
-
-        <!-- FLASH MESSAGES -->
-
-        {% with messages = get_flashed_messages() %}
-
-            {% if messages %}
-
-                {% for message in messages %}
-
-                    <div class="flash">
-                        {{ message }}
-                    </div>
-
-                {% endfor %}
-
-            {% endif %}
-
-        {% endwith %}
-
-
-        <!-- STATISTICS -->
-
-        <div class="stats">
-
-            <div class="stat-card fresh">
-
-                <h3>🥬 Fresh Items</h3>
-
-                <p>{{ fresh_count }}</p>
-
-            </div>
-
-
-            <div class="stat-card expiring">
-
-                <h3>⏳ Expiring Soon</h3>
-
-                <p>{{ expiring_count }}</p>
-
-            </div>
-
-
-            <div class="stat-card expired">
-
-                <h3>⚠️ Expired Items</h3>
-
-                <p>{{ expired_count }}</p>
-
-            </div>
-
-        </div>
-
-
-        <!-- EXPIRY ALERTS -->
-
-        <div class="section">
-
-            <h2>🔔 Expiry Alerts</h2>
-
-            {% set alert_found = namespace(value=false) %}
-
-            {% for item in groceries %}
-
-                {% set item_status = get_expiry_status(item['expiry_date']) %}
-
-                {% if item_status == 'Expired' or item_status == 'Expiring Soon' %}
-
-                    {% set alert_found.value = true %}
-
-                    <div class="alert-item">
-
-                        <strong>{{ item['item_name'] }}</strong>
-
-                        {% if item_status == 'Expired' %}
-                            has expired!
-                        {% else %}
-                            is expiring soon!
-                        {% endif %}
-
-                        Expiry Date: {{ item['expiry_date'] }}
-
-                    </div>
-
-                {% endif %}
-
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                <div class="flash">{{ message }}</div>
             {% endfor %}
+        {% endif %}
+    {% endwith %}
 
-            {% if not alert_found.value %}
+    <!-- STATISTICS -->
 
-                <p class="empty">
-                    🎉 No urgent expiry alerts. Your groceries are looking good!
-                </p>
+    <div class="stats">
 
-            {% endif %}
-
+        <div class="stat-card fresh">
+            <h3>🥬 Fresh Items</h3>
+            <p>{{ fresh_count }}</p>
         </div>
 
-
-        <!-- FOOD WASTE SUGGESTIONS -->
-
-        <div class="section">
-
-            <h2>💡 Food Waste Reduction Suggestions</h2>
-
-            {% for item in groceries %}
-
-                {% set item_status = get_expiry_status(item['expiry_date']) %}
-
-                {% if item_status == 'Expiring Soon' or item_status == 'Expired' %}
-
-                    <div class="suggestion-item">
-
-                        <strong>{{ item['item_name'] }}</strong>
-
-                        <p>
-                            {{ get_food_waste_suggestion(
-                                item['item_name'],
-                                item['category']
-                            ) }}
-                        </p>
-
-                    </div>
-
-                {% endif %}
-
-            {% else %}
-
-                <p class="empty">
-                    Add groceries to receive food-waste suggestions.
-                </p>
-
-            {% endfor %}
-
+        <div class="stat-card expiring">
+            <h3>⏳ Expiring Soon</h3>
+            <p>{{ expiring_count }}</p>
         </div>
 
+        <div class="stat-card expired">
+            <h3>⚠️ Expired Items</h3>
+            <p>{{ expired_count }}</p>
+        </div>
 
-        <!-- ADD GROCERY -->
+    </div>
 
-        <div class="section">
+    <!-- DASHBOARD FEATURES -->
 
-            <h2>➕ Add New Grocery</h2>
+    <h2 class="section-title">🌱 Explore EcoBasket Features</h2>
 
-            <form action="{{ url_for('add_grocery') }}" method="POST">
+    <div class="feature-grid">
 
-                <div class="form-grid">
+        <div class="feature-card">
+            <div class="feature-icon">🛒</div>
+            <h3>Smart Shopping</h3>
+            <p>Explore grocery products, search items and shop conveniently.</p>
+            <a href="{{ url_for('home') }}" class="feature-btn">Shop Now</a>
+        </div>
 
-                    <div class="form-group">
+        <div class="feature-card">
+            <div class="feature-icon">🤖</div>
+            <h3>AI Shopping Assistant</h3>
+            <p>Get grocery recommendations based on your needs and budget.</p>
+            <a href="/ai-assistant" class="feature-btn">Try Assistant</a>
+        </div>
 
-                        <label for="item_name">Grocery Name</label>
+        <div class="feature-card">
+            <div class="feature-icon">🥗</div>
+            <h3>Recipe Suggestions</h3>
+            <p>Discover food ideas using the groceries available in your inventory.</p>
+            <a href="#waste-suggestions" class="feature-btn">View Suggestions</a>
+        </div>
 
-                        <input
-                            type="text"
-                            id="item_name"
-                            name="item_name"
-                            placeholder="Example: Apple"
-                            required
-                        >
+        <div class="feature-card">
+            <div class="feature-icon">📦</div>
+            <h3>Inventory Management</h3>
+            <p>Add, update and manage your grocery inventory.</p>
+            <a href="#inventory" class="feature-btn">Manage Inventory</a>
+        </div>
 
-                    </div>
+        <div class="feature-card">
+            <div class="feature-icon">⏰</div>
+            <h3>Expiry Alerts</h3>
+            <p>Identify groceries that are expired or expiring soon.</p>
+            <a href="#expiry-alerts" class="feature-btn">Check Alerts</a>
+        </div>
 
+        <div class="feature-card">
+            <div class="feature-icon">♻️</div>
+            <h3>Food Waste Management</h3>
+            <p>Get suggestions to reduce food waste and use groceries wisely.</p>
+            <a href="#waste-suggestions" class="feature-btn">Reduce Waste</a>
+        </div>
 
-                    <div class="form-group">
+        <div class="feature-card">
+            <div class="feature-icon">🛍️</div>
+            <h3>Cart & Orders</h3>
+            <p>View your shopping cart and proceed with checkout.</p>
+            <a href="{{ url_for('cart') }}" class="feature-btn">View Cart</a>
+        </div>
 
-                        <label for="category">Category</label>
+        <div class="feature-card">
+            <div class="feature-icon">💰</div>
+            <h3>Budget Management</h3>
+            <p>Plan your grocery spending and make budget-conscious purchases.</p>
+            <a href="{{ url_for('home') }}" class="feature-btn">Explore Products</a>
+        </div>
 
-                        <select id="category" name="category" required>
+    </div>
 
-                            <option value="">Select Category</option>
+    <!-- EXPIRY ALERTS -->
 
-                            <option value="Fruits">Fruits</option>
+    <div class="section" id="expiry-alerts">
 
-                            <option value="Vegetables">Vegetables</option>
+        <h2>🔔 Expiry Alerts</h2>
 
-                            <option value="Dairy">Dairy</option>
+        {% set alert_found = namespace(value=false) %}
 
-                            <option value="Bakery">Bakery</option>
+        {% for item in groceries %}
 
-                            <option value="Other">Other</option>
+            {% set item_status = get_expiry_status(item['expiry_date']) %}
 
-                        </select>
+            {% if item_status == 'Expired' or item_status == 'Expiring Soon' %}
 
-                    </div>
+                {% set alert_found.value = true %}
 
+                <div class="alert-item">
+                    <strong>{{ item['item_name'] }}</strong>
 
-                    <div class="form-group">
+                    {% if item_status == 'Expired' %}
+                        has expired!
+                    {% else %}
+                        is expiring soon!
+                    {% endif %}
 
-                        <label for="quantity">Quantity</label>
-
-                        <input
-                            type="number"
-                            id="quantity"
-                            name="quantity"
-                            min="1"
-                            placeholder="Enter quantity"
-                            required
-                        >
-
-                    </div>
-
-
-                    <!-- NEW UNIT FIELD -->
-
-                    <div class="form-group">
-
-                        <label for="unit">Unit</label>
-
-                        <select id="unit" name="unit" required>
-
-                            <option value="">Select Unit</option>
-
-                            <option value="kg">Kilograms (kg)</option>
-
-                            <option value="grams">Grams (g)</option>
-
-                            <option value="litres">Litres (L)</option>
-
-                            <option value="ml">Millilitres (ml)</option>
-
-                            <option value="pieces">Pieces</option>
-
-                            <option value="packets">Packets</option>
-
-                        </select>
-
-                    </div>
-
-
-                    <div class="form-group">
-
-                        <label for="expiry_date">Expiry Date</label>
-
-                        <input
-                            type="date"
-                            id="expiry_date"
-                            name="expiry_date"
-                            required
-                        >
-
-                    </div>
-
+                    Expiry Date: {{ item['expiry_date'] }}
                 </div>
 
+            {% endif %}
 
-                <button type="submit" class="add-btn">
-                    + Add Grocery
-                </button>
+        {% endfor %}
 
-            </form>
+        {% if not alert_found.value %}
+            <p class="empty">
+                🎉 No urgent expiry alerts. Your groceries are looking good!
+            </p>
+        {% endif %}
 
-        </div>
+    </div>
 
+    <!-- FOOD WASTE SUGGESTIONS -->
 
-        <!-- GROCERY INVENTORY -->
+    <div class="section" id="waste-suggestions">
 
-        <div class="section">
+        <h2>💡 Food Waste Reduction Suggestions</h2>
 
-            <h2>🛒 My Grocery Inventory</h2>
+        {% for item in groceries %}
 
-            <div class="table-container">
+            {% set item_status = get_expiry_status(item['expiry_date']) %}
 
-                <table>
+            {% if item_status == 'Expiring Soon' or item_status == 'Expired' %}
 
-                    <thead>
+                <div class="suggestion-item">
+                    <strong>{{ item['item_name'] }}</strong>
+
+                    <p>
+                        {{ get_food_waste_suggestion(
+                            item['item_name'],
+                            item['category']
+                        ) }}
+                    </p>
+                </div>
+
+            {% endif %}
+
+        {% else %}
+
+            <p class="empty">
+                Add groceries to receive food-waste suggestions.
+            </p>
+
+        {% endfor %}
+
+    </div>
+
+    <!-- ADD GROCERY -->
+
+    <div class="section">
+
+        <h2>➕ Add New Grocery</h2>
+
+        <form action="{{ url_for('add_grocery') }}" method="POST">
+
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label for="item_name">Grocery Name</label>
+                    <input type="text" id="item_name" name="item_name"
+                           placeholder="Example: Apple" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="category">Category</label>
+
+                    <select id="category" name="category" required>
+                        <option value="">Select Category</option>
+                        <option value="Fruits">Fruits</option>
+                        <option value="Vegetables">Vegetables</option>
+                        <option value="Dairy">Dairy</option>
+                        <option value="Bakery">Bakery</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="quantity">Quantity</label>
+                    <input type="number" id="quantity" name="quantity"
+                           min="1" placeholder="Enter quantity" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="unit">Unit</label>
+
+                    <select id="unit" name="unit" required>
+                        <option value="">Select Unit</option>
+                        <option value="kg">Kilograms (kg)</option>
+                        <option value="grams">Grams (g)</option>
+                        <option value="litres">Litres (L)</option>
+                        <option value="ml">Millilitres (ml)</option>
+                        <option value="pieces">Pieces</option>
+                        <option value="packets">Packets</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="expiry_date">Expiry Date</label>
+                    <input type="date" id="expiry_date"
+                           name="expiry_date" required>
+                </div>
+
+            </div>
+
+            <button type="submit" class="add-btn">+ Add Grocery</button>
+
+        </form>
+
+    </div>
+
+    <!-- GROCERY INVENTORY -->
+
+    <div class="section" id="inventory">
+
+        <h2>🛒 My Grocery Inventory</h2>
+
+        <div class="table-container">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Grocery</th>
+                        <th>Category</th>
+                        <th>Quantity</th>
+                        <th>Unit</th>
+                        <th>Expiry Date</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for item in groceries %}
+
+                        {% set item_status = get_expiry_status(item['expiry_date']) %}
 
                         <tr>
 
-                            <th>Grocery</th>
-                            <th>Category</th>
-                            <th>Quantity</th>
-                            <th>Unit</th>
-                            <th>Expiry Date</th>
-                            <th>Status</th>
-                            <th>Actions</th>
+                            <td>{{ item['item_name'] }}</td>
+                            <td>{{ item['category'] }}</td>
+                            <td>{{ item['quantity'] }}</td>
+
+                            <td>
+                                {{ item['unit'] if 'unit' in item.keys() and item['unit'] else '-' }}
+                            </td>
+
+                            <td>{{ item['expiry_date'] }}</td>
+
+                            <td>
+
+                                {% if item_status == 'Fresh' %}
+                                    <span class="status status-fresh">Fresh</span>
+
+                                {% elif item_status == 'Expiring Soon' %}
+                                    <span class="status status-expiring">Expiring Soon</span>
+
+                                {% else %}
+                                    <span class="status status-expired">Expired</span>
+                                {% endif %}
+
+                            </td>
+
+                            <td>
+
+                                <a href="{{ url_for('edit_grocery', id=item['id']) }}"
+                                   class="edit-btn">Edit</a>
+
+                                <form action="{{ url_for('delete_grocery', id=item['id']) }}"
+                                      method="POST"
+                                      style="display:inline;"
+                                      onsubmit="return confirm('Are you sure you want to delete this grocery?');">
+
+                                    <button type="submit" class="delete-btn">
+                                        Delete
+                                    </button>
+
+                                </form>
+
+                            </td>
 
                         </tr>
 
-                    </thead>
+                    {% else %}
 
+                        <tr>
+                            <td colspan="7" class="empty">
+                                No groceries added yet. Start adding your groceries!
+                            </td>
+                        </tr>
 
-                    <tbody>
+                    {% endfor %}
 
-                        {% for item in groceries %}
+                </tbody>
 
-                            {% set item_status = get_expiry_status(item['expiry_date']) %}
-
-                            <tr>
-
-                                <td>{{ item['item_name'] }}</td>
-
-                                <td>{{ item['category'] }}</td>
-
-                                <td>{{ item['quantity'] }}</td>
-
-                                <td>
-                                    {{ item['unit'] if 'unit' in item.keys() and item['unit'] else '-' }}
-                                </td>
-
-                                <td>{{ item['expiry_date'] }}</td>
-
-                                <td>
-
-                                    {% if item_status == 'Fresh' %}
-
-                                        <span class="status status-fresh">
-                                            Fresh
-                                        </span>
-
-                                    {% elif item_status == 'Expiring Soon' %}
-
-                                        <span class="status status-expiring">
-                                            Expiring Soon
-                                        </span>
-
-                                    {% else %}
-
-                                        <span class="status status-expired">
-                                            Expired
-                                        </span>
-
-                                    {% endif %}
-
-                                </td>
-
-
-                                <td>
-
-                                    <a
-                                        href="{{ url_for('edit_grocery', id=item['id']) }}"
-                                        class="edit-btn">
-                                        Edit
-                                    </a>
-
-                                    <form
-                                        action="{{ url_for('delete_grocery', id=item['id']) }}"
-                                        method="POST"
-                                        style="display:inline;"
-                                        onsubmit="return confirm('Are you sure you want to delete this grocery?');">
-
-                                        <button
-                                            type="submit"
-                                            class="delete-btn">
-                                            Delete
-                                        </button>
-
-                                    </form>
-
-                                </td>
-
-                            </tr>
-
-                        {% else %}
-
-                            <tr>
-
-                                <td colspan="7" class="empty">
-                                    No groceries added yet. Start adding your groceries!
-                                </td>
-
-                            </tr>
-
-                        {% endfor %}
-
-                    </tbody>
-
-                </table>
-
-            </div>
-
-        </div>
-
-
-        <!-- AI FRESHNESS DETECTION -->
-
-        <div class="ai-box">
-
-            <h2>🤖 AI Freshness Detection</h2>
-
-            <p>
-                Upload a fruit image and let our AI model identify
-                whether it is Fresh or Rotten.
-            </p>
-
-            <a href="{{ url_for('predict') }}" class="ai-btn">
-                Try AI Detection
-            </a>
+            </table>
 
         </div>
 
     </div>
 
+    <!-- SEPARATE AI FRESHNESS DETECTION -->
 
-    <!-- FOOTER -->
+    <div class="ai-box">
 
-    <footer>
+        <h2>🤖 AI Freshness Detection</h2>
 
         <p>
-            © 2026 EcoBasket AI | Smart Grocery Management & Food Waste Reduction
+            Upload a fruit image and let our AI model identify
+            whether it is Fresh or Rotten.
         </p>
 
-    </footer>
+        <a href="{{ url_for('predict') }}" class="ai-btn">
+            Try AI Detection
+        </a>
 
+    </div>
+
+</div>
+
+<footer>
+    <p>
+        © 2026 EcoBasket AI | Smart Grocery Management & Food Waste Reduction
+    </p>
+</footer>
 
 </body>
-
 </html>
