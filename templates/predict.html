@@ -1,17 +1,347 @@
-<div class="tip">
+<!DOCTYPE html>
+<html lang="en">
 
-    <h3>🌿 Storage Recommendation</h3>
+<head>
 
-    <p>
-        {{ storage_recommendation }}
-    </p>
+    <meta charset="UTF-8">
 
-    <br>
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
 
-    <h3>💡 Freshness Advice</h3>
+    <title>EcoBasket AI | Fruit Freshness Detection</title>
 
-    <p>
-        {{ freshness_advice }}
-    </p>
+    <style>
 
-</div>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f1f8e9;
+            color: #263238;
+        }
+
+        header {
+            background: #2e7d32;
+            color: white;
+            padding: 20px 8%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h2 {
+            font-size: 25px;
+        }
+
+        .container {
+            max-width: 750px;
+            margin: 45px auto;
+            padding: 35px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        h1 {
+            color: #2e7d32;
+            margin-bottom: 15px;
+        }
+
+        .description {
+            color: #666;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        input[type="file"] {
+            display: block;
+            margin: 20px auto;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            width: 100%;
+        }
+
+        button {
+            background: #2e7d32;
+            color: white;
+            border: none;
+            padding: 13px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background: #1b5e20;
+        }
+
+        button:disabled {
+            background: #999;
+            cursor: not-allowed;
+        }
+
+        .result {
+            margin-top: 30px;
+            padding: 25px;
+            background: #f1f8e9;
+            border-radius: 12px;
+            text-align: left;
+        }
+
+        .result h2 {
+            color: #2e7d32;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .result p {
+            margin: 13px 0;
+            line-height: 1.6;
+        }
+
+        .fruit-image {
+            width: 220px;
+            height: 220px;
+            object-fit: cover;
+            border-radius: 12px;
+            display: block;
+            margin: 20px auto;
+            border: 3px solid #c8e6c9;
+        }
+
+        .fresh {
+            color: #2e7d32;
+            font-weight: bold;
+        }
+
+        .rotten {
+            color: #d32f2f;
+            font-weight: bold;
+        }
+
+        .back-btn {
+            display: inline-block;
+            margin-top: 25px;
+            padding: 12px 25px;
+            background: #455a64;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+        }
+
+        .back-btn:hover {
+            background: #263238;
+        }
+
+        .flash-message {
+            background: #ffebee;
+            color: #c62828;
+            padding: 12px;
+            margin: 15px 0;
+            border-radius: 8px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <header>
+
+        <h2>🌿 EcoBasket AI</h2>
+
+        <span>Smart Fruit Freshness Detection</span>
+
+    </header>
+
+
+    <div class="container">
+
+        <h1>🍎 AI Freshness Detection</h1>
+
+        <p class="description">
+
+            Upload an image of a fruit and let our AI model
+            identify whether it is fresh or rotten.
+
+        </p>
+
+
+        <!-- FLASH MESSAGES -->
+
+        {% with messages = get_flashed_messages() %}
+
+            {% if messages %}
+
+                {% for message in messages %}
+
+                    <div class="flash-message">
+                        {{ message }}
+                    </div>
+
+                {% endfor %}
+
+            {% endif %}
+
+        {% endwith %}
+
+
+        <!-- IMAGE UPLOAD FORM -->
+
+        <form method="POST"
+              action="{{ url_for('predict') }}"
+              enctype="multipart/form-data"
+              id="predictionForm">
+
+            <input
+                type="file"
+                name="fruit_image"
+                accept=".jpg,.jpeg,.png"
+                required
+                id="fruitImage"
+            >
+
+            <button type="submit" id="detectButton">
+
+                🔍 Detect Freshness
+
+            </button>
+
+        </form>
+
+
+        <!-- AI PREDICTION RESULT -->
+
+        {% if prediction %}
+
+            <div class="result">
+
+                <h2>🌱 AI Prediction Result</h2>
+
+
+                <!-- UPLOADED IMAGE -->
+
+                {% if image_filename %}
+
+                    <img
+                        src="{{ url_for('uploaded_file', filename=image_filename) }}"
+                        alt="Uploaded Fruit"
+                        class="fruit-image"
+                    >
+
+                {% endif %}
+
+
+                <p>
+
+                    <strong>Predicted Fruit:</strong>
+
+                    {{ fruit_name }}
+
+                </p>
+
+
+                <p>
+
+                    <strong>AI Prediction:</strong>
+
+                    {{ prediction }}
+
+                </p>
+
+
+                <p>
+
+                    <strong>Confidence:</strong>
+
+                    {{ confidence }}%
+
+                </p>
+
+
+                <p>
+
+                    <strong>Freshness Status:</strong>
+
+                    <span class="{% if freshness == 'FRESH' %}fresh{% else %}rotten{% endif %}">
+
+                        {{ freshness }}
+
+                    </span>
+
+                </p>
+
+
+                <p>
+
+                    <strong>Storage Recommendation:</strong>
+
+                    {{ storage_recommendation }}
+
+                </p>
+
+
+                <p>
+
+                    <strong>Freshness Advice:</strong>
+
+                    {{ freshness_advice }}
+
+                </p>
+
+            </div>
+
+        {% endif %}
+
+
+        <!-- BACK TO HOME -->
+
+        <a href="{{ url_for('home') }}" class="back-btn">
+
+            ← Back to Home
+
+        </a>
+
+    </div>
+
+
+    <footer>
+
+        © 2026 EcoBasket AI |
+        Reducing Food Waste Through AI 🌱
+
+    </footer>
+
+
+    <script>
+
+        document.getElementById("predictionForm")
+            .addEventListener("submit", function() {
+
+                const button =
+                    document.getElementById("detectButton");
+
+                button.disabled = true;
+
+                button.innerHTML = "⏳ Detecting Freshness...";
+
+            });
+
+    </script>
+
+</body>
+
+</html>

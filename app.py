@@ -171,9 +171,7 @@ except Exception as e:
 def get_db_connection():
 
     conn = sqlite3.connect(DATABASE_PATH)
-
     conn.row_factory = sqlite3.Row
-
     conn.execute("PRAGMA foreign_keys = ON")
 
     return conn
@@ -194,35 +192,29 @@ def insert_initial_products(conn):
 
     products = [
 
-        # FRUITS
         ("Apple", "Fruits", 120, "Fresh red apples", "🍎", 100),
         ("Banana", "Fruits", 50, "Fresh ripe bananas", "🍌", 100),
         ("Orange", "Fruits", 80, "Juicy fresh oranges", "🍊", 100),
         ("Grapes", "Fruits", 90, "Sweet green grapes", "🍇", 100),
 
-        # VEGETABLES
         ("Tomato", "Vegetables", 35, "Fresh tomatoes", "🍅", 100),
         ("Carrot", "Vegetables", 45, "Fresh carrots", "🥕", 100),
         ("Potato", "Vegetables", 30, "Farm fresh potatoes", "🥔", 100),
         ("Onion", "Vegetables", 40, "Fresh onions", "🧅", 100),
 
-        # DAIRY
         ("Milk", "Dairy", 30, "Fresh milk 500ml", "🥛", 100),
         ("Cheese", "Dairy", 120, "Creamy cheese", "🧀", 50),
         ("Butter", "Dairy", 55, "Fresh dairy butter", "🧈", 50),
         ("Curd", "Dairy", 35, "Fresh curd", "🥣", 100),
 
-        # BAKERY
         ("Bread", "Bakery", 40, "Fresh bread loaf", "🍞", 50),
         ("Cake", "Bakery", 150, "Delicious fresh cake", "🍰", 30),
         ("Cookies", "Bakery", 60, "Crunchy cookies", "🍪", 50),
 
-        # SNACKS
         ("Chips", "Snacks", 20, "Crispy potato chips", "🍟", 100),
         ("Popcorn", "Snacks", 40, "Crunchy popcorn", "🍿", 50),
         ("Chocolate", "Snacks", 50, "Delicious chocolate", "🍫", 100),
 
-        # BEVERAGES
         ("Orange Juice", "Beverages", 60, "Fresh orange juice", "🧃", 50),
         ("Water Bottle", "Beverages", 20, "Drinking water", "💧", 100)
     ]
@@ -246,8 +238,6 @@ def initialize_database():
 
     try:
 
-        # USERS TABLE
-
         conn.execute("""
             CREATE TABLE IF NOT EXISTS users (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -258,8 +248,6 @@ def initialize_database():
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
-
-        # GROCERIES TABLE
 
         conn.execute("""
             CREATE TABLE IF NOT EXISTS groceries (
@@ -275,8 +263,6 @@ def initialize_database():
                 user_id INTEGER REFERENCES users(id)
             )
         """)
-
-        # CHECK EXISTING GROCERY COLUMNS
 
         columns = {
             row["name"]
@@ -306,8 +292,6 @@ def initialize_database():
                     f"{column} {definition}"
                 )
 
-        # SYNCHRONIZE GROCERY NAME COLUMNS
-
         conn.execute("""
             UPDATE groceries
             SET name = item_name
@@ -329,8 +313,6 @@ def initialize_database():
             ON groceries(user_id)
         """)
 
-        # PRODUCTS TABLE
-
         conn.execute("""
             CREATE TABLE IF NOT EXISTS products (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -350,8 +332,6 @@ def initialize_database():
         """)
 
         insert_initial_products(conn)
-
-        # SHOPPING CART TABLE
 
         conn.execute("""
             CREATE TABLE IF NOT EXISTS cart_items (
@@ -379,8 +359,6 @@ def initialize_database():
             ON cart_items(user_id)
         """)
 
-        # ORDERS TABLE
-
         conn.execute("""
             CREATE TABLE IF NOT EXISTS orders (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -398,8 +376,6 @@ def initialize_database():
                     REFERENCES users(id)
             )
         """)
-
-        # ORDER ITEMS TABLE
 
         conn.execute("""
             CREATE TABLE IF NOT EXISTS order_items (
@@ -422,9 +398,7 @@ def initialize_database():
     except Exception as e:
 
         conn.rollback()
-
         print("Database Initialization Error:", e)
-
         raise
 
     finally:
@@ -443,7 +417,6 @@ def ensure_database_initialized():
     if not _database_initialized:
 
         initialize_database()
-
         _database_initialized = True
 
 
@@ -542,7 +515,6 @@ def get_food_waste_suggestion(item_name, category):
         return suggestions[item]
 
     category_suggestions = {
-
         "fruits": "Prepare fruit juice or fruit salad.",
         "vegetables": "Prepare vegetable soup or healthy salad.",
         "dairy": "Check freshness and storage instructions.",
@@ -570,6 +542,40 @@ def allowed_file(filename):
 
 
 # ==========================================
+# CART COUNT AVAILABLE IN ALL TEMPLATES
+# ==========================================
+
+@app.context_processor
+def inject_cart_count():
+
+    cart_count = 0
+
+    if "user_id" in session:
+
+        conn = get_db_connection()
+
+        try:
+
+            result = conn.execute("""
+                SELECT COALESCE(SUM(quantity), 0) AS total
+                FROM cart_items
+                WHERE user_id = ?
+            """, (session["user_id"],)).fetchone()
+
+            cart_count = result["total"]
+
+        except sqlite3.Error as e:
+
+            print("Cart Count Error:", e)
+
+        finally:
+
+            conn.close()
+
+    return {"cart_count": cart_count}
+
+
+# ==========================================
 # HOME PAGE / SHOPPING PRODUCTS
 # ==========================================
 
@@ -577,7 +583,6 @@ def allowed_file(filename):
 def home():
 
     search = request.args.get("search", "").strip()
-
     category = request.args.get("category", "").strip()
 
     conn = get_db_connection()
@@ -613,7 +618,6 @@ def home():
         if category and category.lower() != "all":
 
             query += " AND category = ?"
-
             parameters.append(category)
 
         query += " ORDER BY category, name"
@@ -655,7 +659,6 @@ def add_to_cart():
     try:
 
         product_id = int(data.get("product_id"))
-
         quantity = int(data.get("quantity", 1))
 
         if product_id <= 0 or quantity <= 0:
@@ -735,16 +738,22 @@ def add_to_cart():
 
         conn.commit()
 
+        cart_total = conn.execute("""
+            SELECT COALESCE(SUM(quantity), 0) AS total
+            FROM cart_items
+            WHERE user_id = ?
+        """, (session["user_id"],)).fetchone()["total"]
+
         return jsonify({
             "success": True,
             "message": f"{product['name']} added to your cart!",
-            "cart_quantity": new_quantity
+            "cart_quantity": new_quantity,
+            "cart_count": cart_total
         })
 
     except Exception as e:
 
         conn.rollback()
-
         print("Add to Cart Error:", e)
 
         return jsonify({
@@ -826,7 +835,6 @@ def update_cart(item_id):
     except ValueError:
 
         flash("Please enter a valid quantity.")
-
         return redirect(url_for("cart"))
 
     conn = get_db_connection()
@@ -882,9 +890,7 @@ def update_cart(item_id):
     except Exception as e:
 
         conn.rollback()
-
         print("Update Cart Error:", e)
-
         flash("Unable to update cart.")
 
     finally:
@@ -922,9 +928,7 @@ def remove_cart_item(item_id):
     except Exception as e:
 
         conn.rollback()
-
         print("Remove Cart Error:", e)
-
         flash("Unable to remove product.")
 
     finally:
@@ -942,16 +946,13 @@ def remove_cart_item(item_id):
 def register():
 
     if "user_id" in session:
-        return redirect(url_for("dashboard"))
+        return redirect(url_for("home"))
 
     if request.method == "POST":
 
         name = request.form.get("name", "").strip()
-
         email = request.form.get("email", "").strip().lower()
-
         phone = request.form.get("phone", "").strip()
-
         password = request.form.get("password", "")
 
         confirm_password = request.form.get(
@@ -963,7 +964,6 @@ def register():
         ]):
 
             flash("Please fill in all fields.")
-
             return redirect(url_for("register"))
 
         if not re.fullmatch(
@@ -971,25 +971,21 @@ def register():
         ):
 
             flash("Please enter a valid email address.")
-
             return redirect(url_for("register"))
 
         if not re.fullmatch(r"[0-9]{10}", phone):
 
             flash("Phone number must contain exactly 10 digits.")
-
             return redirect(url_for("register"))
 
         if len(password) < 8:
 
             flash("Password must contain at least 8 characters.")
-
             return redirect(url_for("register"))
 
         if password != confirm_password:
 
             flash("Passwords do not match.")
-
             return redirect(url_for("register"))
 
         hashed_password = generate_password_hash(password)
@@ -1026,21 +1022,17 @@ def register():
             conn.commit()
 
             flash("Registration successful! Please login.")
-
             return redirect(url_for("login"))
 
         except sqlite3.IntegrityError:
 
             conn.rollback()
-
             flash("This email address is already registered.")
 
         except Exception as e:
 
             conn.rollback()
-
             print("Registration Error:", e)
-
             flash("Registration failed. Please try again.")
 
         finally:
@@ -1058,18 +1050,16 @@ def register():
 def login():
 
     if "user_id" in session:
-        return redirect(url_for("dashboard"))
+        return redirect(url_for("home"))
 
     if request.method == "POST":
 
         email = request.form.get("email", "").strip().lower()
-
         password = request.form.get("password", "")
 
         if not email or not password:
 
             flash("Please enter email and password.")
-
             return redirect(url_for("login"))
 
         conn = get_db_connection()
@@ -1091,17 +1081,14 @@ def login():
         ):
 
             session.clear()
-
             session["user_id"] = user["id"]
-
             session["user_name"] = user["name"]
 
             flash("Login successful! Welcome to EcoBasket AI.")
 
-            return redirect(url_for("dashboard"))
+            return redirect(url_for("home"))
 
         flash("Invalid email or password.")
-
         return redirect(url_for("login"))
 
     return render_template("login.html")
@@ -1119,7 +1106,7 @@ def logout():
 
     flash("You have logged out successfully.")
 
-    return redirect(url_for("login"))
+    return redirect(url_for("home"))
 
 
 # ==========================================
@@ -1221,7 +1208,6 @@ def add_grocery():
     ]):
 
         flash("Please fill in all grocery details.")
-
         return redirect(url_for("dashboard"))
 
     try:
@@ -1236,7 +1222,6 @@ def add_grocery():
     except ValueError:
 
         flash("Please enter a valid quantity and expiry date.")
-
         return redirect(url_for("dashboard"))
 
     conn = get_db_connection()
@@ -1265,8 +1250,7 @@ def add_grocery():
         }
 
         selected_columns = [
-            column
-            for column in values
+            column for column in values
             if column in columns
         ]
 
@@ -1290,9 +1274,7 @@ def add_grocery():
     except Exception as e:
 
         conn.rollback()
-
         print("Add Grocery Error:", e)
-
         flash("Unable to add grocery. Please try again.")
 
     finally:
@@ -1333,7 +1315,6 @@ def edit_grocery(id):
     if grocery is None:
 
         conn.close()
-
         flash("Grocery item not found.")
 
         return redirect(url_for("dashboard"))
@@ -1369,7 +1350,6 @@ def edit_grocery(id):
         ]):
 
             conn.close()
-
             flash("Please fill in all grocery details.")
 
             return redirect(url_for("edit_grocery", id=id))
@@ -1386,7 +1366,6 @@ def edit_grocery(id):
         except ValueError:
 
             conn.close()
-
             flash("Please enter valid grocery details.")
 
             return redirect(url_for("edit_grocery", id=id))
@@ -1410,8 +1389,7 @@ def edit_grocery(id):
             }
 
             selected_columns = [
-                column
-                for column in values
+                column for column in values
                 if column in columns
             ]
 
@@ -1445,9 +1423,7 @@ def edit_grocery(id):
         except Exception as e:
 
             conn.rollback()
-
             print("Edit Grocery Error:", e)
-
             flash("Unable to update grocery.")
 
         finally:
@@ -1492,9 +1468,7 @@ def delete_grocery(id):
     except Exception as e:
 
         conn.rollback()
-
         print("Delete Grocery Error:", e)
-
         flash("Unable to delete grocery.")
 
     finally:
@@ -1515,8 +1489,6 @@ def checkout():
     conn = get_db_connection()
 
     try:
-
-        # DISPLAY CHECKOUT PAGE
 
         if request.method == "GET":
 
@@ -1542,7 +1514,6 @@ def checkout():
             if not cart_items:
 
                 flash("Your cart is empty.")
-
                 return redirect(url_for("cart"))
 
             total = sum(
@@ -1563,8 +1534,6 @@ def checkout():
                 phone=user["phone"]
             )
 
-        # GET DELIVERY DETAILS
-
         customer_name = request.form.get(
             "customer_name", ""
         ).strip()
@@ -1581,27 +1550,20 @@ def checkout():
             "payment_method", ""
         ).strip()
 
-        # VALIDATE DETAILS
-
         if not customer_name or not address or not phone:
 
             flash("Please fill in all delivery details.")
-
             return redirect(url_for("checkout"))
 
         if not re.fullmatch(r"[0-9]{10}", phone):
 
             flash("Enter a valid 10-digit phone number.")
-
             return redirect(url_for("checkout"))
 
         if payment_method not in ["Cash on Delivery", "UPI"]:
 
             flash("Please select a valid payment method.")
-
             return redirect(url_for("checkout"))
-
-        # START TRANSACTION
 
         conn.execute("BEGIN IMMEDIATE")
 
@@ -1624,7 +1586,6 @@ def checkout():
         if not cart_items:
 
             conn.rollback()
-
             flash("Your cart is empty.")
 
             return redirect(url_for("cart"))
@@ -1633,8 +1594,6 @@ def checkout():
             item["quantity"] * item["price"]
             for item in cart_items
         )
-
-        # CHECK STOCK
 
         for item in cart_items:
 
@@ -1648,8 +1607,6 @@ def checkout():
                 )
 
                 return redirect(url_for("cart"))
-
-        # CREATE ORDER
 
         cursor = conn.execute("""
             INSERT INTO orders (
@@ -1676,8 +1633,6 @@ def checkout():
         ))
 
         order_id = cursor.lastrowid
-
-        # SAVE ORDER ITEMS AND UPDATE STOCK
 
         for item in cart_items:
 
@@ -1707,8 +1662,6 @@ def checkout():
                 item["quantity"],
                 item["product_id"]
             ))
-
-        # CLEAR CART
 
         conn.execute("""
             DELETE FROM cart_items
@@ -1763,7 +1716,6 @@ def order_success(order_id):
         if order is None:
 
             flash("Order not found.")
-
             return redirect(url_for("home"))
 
         order_items = conn.execute("""
@@ -1796,13 +1748,11 @@ def predict():
         if model is None:
 
             flash("AI model is not available.")
-
             return redirect(url_for("predict"))
 
         if "fruit_image" not in request.files:
 
             flash("Please select a fruit image.")
-
             return redirect(url_for("predict"))
 
         file = request.files["fruit_image"]
@@ -1810,13 +1760,11 @@ def predict():
         if file.filename == "":
 
             flash("No image selected.")
-
             return redirect(url_for("predict"))
 
         if not allowed_file(file.filename):
 
             flash("Please upload a JPG, JPEG or PNG image.")
-
             return redirect(url_for("predict"))
 
         try:
@@ -1834,8 +1782,10 @@ def predict():
                 image_filename
             )
 
+            # Save uploaded image
             file.save(image_path)
 
+            # Open and preprocess image
             with Image.open(image_path) as uploaded_image:
 
                 image = uploaded_image.convert("RGB")
@@ -1851,6 +1801,7 @@ def predict():
                 axis=0
             )
 
+            # Make AI prediction
             predictions = model.predict(
                 image_array,
                 verbose=0
@@ -1866,6 +1817,7 @@ def predict():
                 predictions[0][predicted_index] * 100
             )
 
+            # Identify fruit and freshness
             if predicted_category.startswith("Fresh"):
 
                 freshness = "FRESH"
@@ -1882,11 +1834,13 @@ def predict():
                     "Rotten", ""
                 )
 
+            # Get storage recommendation
             storage_recommendation = get_fruit_recommendation(
                 fruit_name,
                 freshness
             )
 
+            # Generate freshness advice
             if freshness == "FRESH":
 
                 freshness_advice = (
@@ -1901,13 +1855,22 @@ def predict():
                     "Avoid consuming fruit that shows signs of spoilage."
                 )
 
+            # Display prediction result
             return render_template(
                 "predict.html",
+
+                prediction=predicted_category,
+
                 fruit_name=fruit_name,
+
                 freshness=freshness,
+
                 confidence=round(confidence, 2),
+
                 image_filename=image_filename,
+
                 storage_recommendation=storage_recommendation,
+
                 freshness_advice=freshness_advice
             )
 
