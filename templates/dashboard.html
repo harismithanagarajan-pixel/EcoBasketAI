@@ -408,7 +408,7 @@
         <a href="{{ url_for('home') }}">Home</a>
         <a href="{{ url_for('dashboard') }}">Dashboard</a>
         <a href="{{ url_for('predict') }}">AI Freshness Detection</a>
-        <a href="{{ url_for('cart') }}">Cart</a>
+        <a href="{{ url_for('cart') }}">Cart ({{ cart_count }})</a>
         <a href="{{ url_for('logout') }}">Logout</a>
     </nav>
 </header>
@@ -461,7 +461,7 @@
 
         <div class="feature-card">
             <div class="feature-icon">🛒</div>
-            <h3>Smart Shopping</h3>
+            <h3>Easy Shopping</h3>
             <p>Explore grocery products, search items and shop conveniently.</p>
             <a href="{{ url_for('home') }}" class="feature-btn">Shop Now</a>
         </div>
@@ -470,19 +470,23 @@
             <div class="feature-icon">🤖</div>
             <h3>AI Shopping Assistant</h3>
             <p>Get grocery recommendations based on your needs and budget.</p>
-            <a href="/ai-assistant" class="feature-btn">Try Assistant</a>
+            <a href="{{ url_for('ai_assistant') }}" class="feature-btn">Try Assistant</a>
         </div>
+
+        <!-- UPDATED RECIPE SUGGESTIONS CARD -->
 
         <div class="feature-card">
             <div class="feature-icon">🥗</div>
             <h3>Recipe Suggestions</h3>
-            <p>Discover food ideas using the groceries available in your inventory.</p>
-            <a href="#waste-suggestions" class="feature-btn">View Suggestions</a>
+            <p>Discover delicious recipes using groceries available in your inventory.</p>
+            <a href="{{ url_for('recipe_suggestions') }}" class="feature-btn">
+                Explore Recipes
+            </a>
         </div>
 
         <div class="feature-card">
             <div class="feature-icon">📦</div>
-            <h3>Inventory Management</h3>
+            <h3>Smart Inventory</h3>
             <p>Add, update and manage your grocery inventory.</p>
             <a href="#inventory" class="feature-btn">Manage Inventory</a>
         </div>
@@ -496,7 +500,7 @@
 
         <div class="feature-card">
             <div class="feature-icon">♻️</div>
-            <h3>Food Waste Management</h3>
+            <h3>Food Waste Reduction</h3>
             <p>Get suggestions to reduce food waste and use groceries wisely.</p>
             <a href="#waste-suggestions" class="feature-btn">Reduce Waste</a>
         </div>
@@ -512,7 +516,7 @@
             <div class="feature-icon">💰</div>
             <h3>Budget Management</h3>
             <p>Plan your grocery spending and make budget-conscious purchases.</p>
-            <a href="{{ url_for('home') }}" class="feature-btn">Explore Products</a>
+            <a href="{{ url_for('ai_assistant') }}" class="feature-btn">Plan My Budget</a>
         </div>
 
     </div>
@@ -563,11 +567,15 @@
 
         <h2>💡 Food Waste Reduction Suggestions</h2>
 
+        {% set suggestion_found = namespace(value=false) %}
+
         {% for item in groceries %}
 
             {% set item_status = get_expiry_status(item['expiry_date']) %}
 
             {% if item_status == 'Expiring Soon' or item_status == 'Expired' %}
+
+                {% set suggestion_found.value = true %}
 
                 <div class="suggestion-item">
                     <strong>{{ item['item_name'] }}</strong>
@@ -582,13 +590,13 @@
 
             {% endif %}
 
-        {% else %}
-
-            <p class="empty">
-                Add groceries to receive food-waste suggestions.
-            </p>
-
         {% endfor %}
+
+        {% if not suggestion_found.value %}
+            <p class="empty">
+                Add groceries or check upcoming expiry dates to receive food-waste suggestions.
+            </p>
+        {% endif %}
 
     </div>
 
@@ -617,6 +625,8 @@
                         <option value="Vegetables">Vegetables</option>
                         <option value="Dairy">Dairy</option>
                         <option value="Bakery">Bakery</option>
+                        <option value="Snacks">Snacks</option>
+                        <option value="Beverages">Beverages</option>
                         <option value="Other">Other</option>
                     </select>
                 </div>
@@ -625,6 +635,13 @@
                     <label for="quantity">Quantity</label>
                     <input type="number" id="quantity" name="quantity"
                            min="1" placeholder="Enter quantity" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="price">Price (₹)</label>
+                    <input type="number" id="price" name="price"
+                           min="0.01" step="0.01"
+                           placeholder="Enter price" required>
                 </div>
 
                 <div class="form-group">
@@ -688,11 +705,7 @@
                             <td>{{ item['item_name'] }}</td>
                             <td>{{ item['category'] }}</td>
                             <td>{{ item['quantity'] }}</td>
-
-                            <td>
-                                {{ item['unit'] if 'unit' in item.keys() and item['unit'] else '-' }}
-                            </td>
-
+                            <td>{{ item['unit'] if item['unit'] else '-' }}</td>
                             <td>{{ item['expiry_date'] }}</td>
 
                             <td>
@@ -703,8 +716,11 @@
                                 {% elif item_status == 'Expiring Soon' %}
                                     <span class="status status-expiring">Expiring Soon</span>
 
-                                {% else %}
+                                {% elif item_status == 'Expired' %}
                                     <span class="status status-expired">Expired</span>
+
+                                {% else %}
+                                    <span class="status">Unknown</span>
                                 {% endif %}
 
                             </td>

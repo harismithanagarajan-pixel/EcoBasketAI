@@ -1,0 +1,198 @@
+
+  app.py:12:import os
+  app.py:13:import re
+> app.py:14:import sqlite3
+  app.py:15:import numpy as np
+  app.py:16:import tensorflow as tf
+  app.py:17:
+  app.py:119:def get_db_connection():
+  app.py:120:
+> app.py:121:    conn = sqlite3.connect(DATABASE)
+  app.py:122:
+> app.py:123:    conn.row_factory = sqlite3.Row
+  app.py:124:
+> app.py:125:    conn.execute("PRAGMA foreign_keys = ON")
+  app.py:126:
+  app.py:127:    return conn
+  app.py:128:
+  app.py:138:    # Users table
+  app.py:139:
+> app.py:140:    conn.execute("""
+  app.py:141:        CREATE TABLE IF NOT EXISTS users (
+  app.py:142:
+  app.py:143:            id INTEGER PRIMARY KEY AUTOINCREMENT,
+  app.py:158:    # Groceries table
+  app.py:159:
+> app.py:160:    conn.execute("""
+  app.py:161:        CREATE TABLE IF NOT EXISTS groceries (
+  app.py:162:
+  app.py:163:            id INTEGER PRIMARY KEY AUTOINCREMENT,
+  app.py:180:    columns = [
+  app.py:181:        row["name"]
+> app.py:182:        for row in conn.execute(
+  app.py:183:            "PRAGMA table_info(groceries)"
+> app.py:184:        ).fetchall()
+  app.py:185:    ]
+  app.py:186:
+  app.py:187:    # Add user_id if it does not exist
+  app.py:189:    if "user_id" not in columns:
+  app.py:190:
+> app.py:191:        conn.execute("""
+  app.py:192:            ALTER TABLE groceries
+  app.py:193:            ADD COLUMN user_id INTEGER REFERENCES users(id)
+  app.py:194:        """)
+  app.py:196:    # Create index
+  app.py:197:
+> app.py:198:    conn.execute("""
+  app.py:199:        CREATE INDEX IF NOT EXISTS idx_groceries_user_id
+  app.py:200:        ON groceries(user_id)
+  app.py:201:    """)
+  app.py:202:
+> app.py:203:    conn.commit()
+  app.py:204:
+> app.py:205:    conn.close()
+  app.py:206:
+  app.py:207:    print("Database Initialized Successfully!")
+  app.py:208:
+  app.py:477:        try:
+  app.py:478:
+> app.py:479:            conn.execute("""
+  app.py:480:                INSERT INTO users
+  app.py:481:                (name, email, phone, password)
+  app.py:482:                VALUES (?, ?, ?, ?)
+  app.py:488:            ))
+  app.py:489:
+> app.py:490:            new_user_id = conn.execute(
+  app.py:491:                "SELECT last_insert_rowid()"
+> app.py:492:            ).fetchone()[0]
+  app.py:493:
+> app.py:494:            user_count = conn.execute(
+  app.py:495:                "SELECT COUNT(*) FROM users"
+> app.py:496:            ).fetchone()[0]
+  app.py:497:
+  app.py:498:            # Assign old grocery records to first user
+  app.py:499:
+  app.py:500:            if user_count == 1:
+  app.py:501:
+> app.py:502:                conn.execute("""
+  app.py:503:                    UPDATE groceries
+  app.py:504:                    SET user_id = ?
+  app.py:505:                    WHERE user_id IS NULL
+  app.py:506:                """, (new_user_id,))
+  app.py:507:
+> app.py:508:            conn.commit()
+  app.py:509:
+  app.py:510:            flash("Registration successful! Please login.")
+  app.py:511:
+  app.py:512:            return redirect(url_for("login"))
+  app.py:513:
+> app.py:514:        except sqlite3.IntegrityError:
+  app.py:515:
+  app.py:516:            conn.rollback()
+  app.py:517:
+  app.py:530:        finally:
+  app.py:531:
+> app.py:532:            conn.close()
+  app.py:533:
+  app.py:534:    return render_template("register.html")
+  app.py:535:
+  app.py:562:        conn = get_db_connection()
+  app.py:563:
+> app.py:564:        user = conn.execute("""
+  app.py:565:            SELECT * FROM users
+  app.py:566:            WHERE email = ?
+> app.py:567:        """, (email,)).fetchone()
+  app.py:568:
+> app.py:569:        conn.close()
+  app.py:570:
+  app.py:571:        if user and check_password_hash(
+  app.py:572:            user["password"], password
+  app.py:617:    conn = get_db_connection()
+  app.py:618:
+> app.py:619:    groceries = conn.execute("""
+  app.py:620:        SELECT * FROM groceries
+  app.py:621:        WHERE user_id = ?
+  app.py:622:        ORDER BY id DESC
+> app.py:623:    """, (session["user_id"],)).fetchall()
+  app.py:624:
+> app.py:625:    conn.close()
+  app.py:626:
+  app.py:627:    fresh_count = 0
+  app.py:628:
+  app.py:717:    conn = get_db_connection()
+  app.py:718:
+> app.py:719:    conn.execute("""
+  app.py:720:        INSERT INTO groceries
+  app.py:721:        (item_name, category, quantity, expiry_date, user_id)
+  app.py:722:        VALUES (?, ?, ?, ?, ?)
+  app.py:729:    ))
+  app.py:730:
+> app.py:731:    conn.commit()
+  app.py:732:
+> app.py:733:    conn.close()
+  app.py:734:
+  app.py:735:    flash("Grocery added successfully!")
+  app.py:736:
+  app.py:751:    conn = get_db_connection()
+  app.py:752:
+> app.py:753:    grocery = conn.execute("""
+  app.py:754:        SELECT * FROM groceries
+  app.py:755:        WHERE id = ? AND user_id = ?
+  app.py:756:    """, (
+  app.py:757:        id,
+  app.py:758:        session["user_id"]
+> app.py:759:    )).fetchone()
+  app.py:760:
+  app.py:761:    if grocery is None:
+  app.py:762:
+> app.py:763:        conn.close()
+  app.py:764:
+  app.py:765:        flash("Grocery item not found.")
+  app.py:766:
+  app.py:792:        ]):
+  app.py:793:
+> app.py:794:            conn.close()
+  app.py:795:
+  app.py:796:            flash("Please fill in all grocery details.")
+  app.py:797:
+  app.py:814:        except ValueError:
+  app.py:815:
+> app.py:816:            conn.close()
+  app.py:817:
+  app.py:818:            flash("Please enter valid grocery details.")
+  app.py:819:
+  app.py:822:            )
+  app.py:823:
+> app.py:824:        conn.execute("""
+  app.py:825:            UPDATE groceries
+  app.py:826:
+  app.py:827:            SET item_name = ?,
+  app.py:840:        ))
+  app.py:841:
+> app.py:842:        conn.commit()
+  app.py:843:
+> app.py:844:        conn.close()
+  app.py:845:
+  app.py:846:        flash("Grocery updated successfully!")
+  app.py:847:
+  app.py:848:        return redirect(url_for("dashboard"))
+  app.py:849:
+> app.py:850:    conn.close()
+  app.py:851:
+  app.py:852:    return render_template(
+  app.py:853:        "edit_grocery.html",
+  app.py:869:    conn = get_db_connection()
+  app.py:870:
+> app.py:871:    conn.execute("""
+  app.py:872:        DELETE FROM groceries
+  app.py:873:        WHERE id = ? AND user_id = ?
+  app.py:874:    """, (
+  app.py:877:    ))
+  app.py:878:
+> app.py:879:    conn.commit()
+  app.py:880:
+> app.py:881:    conn.close()
+  app.py:882:
+  app.py:883:    flash("Grocery deleted successfully!")
+  app.py:884:
+

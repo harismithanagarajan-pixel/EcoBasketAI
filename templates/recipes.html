@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>EcoBasket AI | Recipe Search</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f1f8f2;
+            color: #263b2b;
+        }
+
+        header {
+            background: linear-gradient(135deg, #198754, #126b40);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        header h1 {
+            margin-bottom: 10px;
+            font-size: 30px;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1100px;
+            margin: 35px auto;
+        }
+
+        .search-box {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 3px 12px #00000012;
+            margin-bottom: 30px;
+        }
+
+        .search-box h2 {
+            color: #198754;
+            margin-bottom: 20px;
+        }
+
+        .search-form {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        input {
+            width: 65%;
+            padding: 14px;
+            border: 1px solid #b5cbb9;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        button {
+            background: #198754;
+            color: white;
+            border: none;
+            padding: 14px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        button:hover {
+            background: #126b40;
+        }
+
+        .recipe-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            box-shadow: 0 3px 12px #00000012;
+            overflow: hidden;
+        }
+
+        .recipe-image {
+            width: 100%;
+            height: 300px;
+            object-fit: cover;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .image-placeholder {
+            width: 100%;
+            height: 220px;
+            background: #e5f4e8;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            color: #198754;
+            font-size: 65px;
+        }
+
+        .image-placeholder p {
+            font-size: 15px;
+            margin-top: 10px;
+        }
+
+        .recipe-title h2 {
+            color: #198754;
+            margin-bottom: 12px;
+            font-size: 25px;
+        }
+
+        .recipe-info {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .info-tag {
+            background: #e8f5eb;
+            color: #126b40;
+            padding: 8px 13px;
+            border-radius: 20px;
+            font-size: 13px;
+        }
+
+        .ai-badge {
+            display: inline-block;
+            background: #fff0cc;
+            color: #9a6500;
+            padding: 9px 15px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .recipe-card h3 {
+            color: #198754;
+            margin: 22px 0 12px;
+            border-bottom: 2px solid #e5f4e8;
+            padding-bottom: 8px;
+        }
+
+        ul, ol {
+            padding-left: 25px;
+            line-height: 2;
+        }
+
+        li {
+            margin-bottom: 5px;
+        }
+
+        .video-link {
+            display: inline-block;
+            margin-top: 20px;
+            background: #e63946;
+            color: white;
+            padding: 12px 18px;
+            text-decoration: none;
+            border-radius: 8px;
+        }
+
+        .video-link:hover {
+            background: #c92d39;
+        }
+
+        .source-link {
+            display: inline-block;
+            margin-top: 20px;
+            margin-left: 10px;
+            background: #198754;
+            color: white;
+            padding: 12px 18px;
+            text-decoration: none;
+            border-radius: 8px;
+        }
+
+        .no-result {
+            background: white;
+            padding: 35px;
+            text-align: center;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            box-shadow: 0 3px 12px #00000012;
+        }
+
+        .no-result h2 {
+            color: #198754;
+            margin-bottom: 12px;
+        }
+
+        .error-message {
+            background: #fff0f0;
+            color: #c0392b;
+            padding: 18px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .back-btn {
+            display: inline-block;
+            margin: 25px 0;
+            background: #198754;
+            color: white;
+            padding: 12px 22px;
+            text-decoration: none;
+            border-radius: 8px;
+        }
+
+        .back-btn:hover {
+            background: #126b40;
+        }
+
+        .results-heading {
+            color: #198754;
+            margin-bottom: 20px;
+        }
+
+        @media(max-width: 600px) {
+
+            input {
+                width: 100%;
+            }
+
+            .search-form {
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+
+            .recipe-card {
+                padding: 18px;
+            }
+
+            .recipe-image {
+                height: 220px;
+            }
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <header>
+        <h1>🍳 EcoBasket AI - Recipe Search</h1>
+        <p>Discover recipes from around the world with AI assistance!</p>
+    </header>
+
+    <div class="container">
+
+        <!-- SEARCH SECTION -->
+
+        <div class="search-box">
+
+            <h2>🔍 Search Any Food or Recipe</h2>
+
+            <form action="{{ url_for('recipe_suggestions') }}"
+                  method="GET"
+                  class="search-form">
+
+                <input
+                    type="text"
+                    name="search"
+                    value="{{ search }}"
+                    placeholder="Try Veg Biryani, Pizza, Dosa, Pasta..."
+                    required
+                >
+
+                <button type="submit">
+                    Search Recipe
+                </button>
+
+            </form>
+
+        </div>
+
+
+        <!-- ERROR MESSAGE -->
+
+        {% if error_message %}
+
+            <div class="error-message">
+                ⚠️ {{ error_message }}
+            </div>
+
+        {% endif %}
+
+
+        <!-- RECIPE RESULTS -->
+
+        {% if recipes %}
+
+            <h2 class="results-heading">
+                🍽️ Recipe Results ({{ recipes|length }})
+            </h2>
+
+            {% for recipe in recipes %}
+
+                <div class="recipe-card">
+
+                    <!-- RECIPE IMAGE -->
+
+                    {% if recipe.image %}
+
+                        <img
+                            src="{{ recipe.image }}"
+                            alt="{{ recipe.name }}"
+                            class="recipe-image"
+                            loading="lazy"
+                        >
+
+                    {% else %}
+
+                        <div class="image-placeholder">
+                            {{ recipe.emoji or "🍽️" }}
+                            <p>AI Generated Recipe</p>
+                        </div>
+
+                    {% endif %}
+
+
+                    <!-- AI BADGE -->
+
+                    {% if recipe.ai_generated %}
+
+                        <div class="ai-badge">
+                            ✨ AI GENERATED BY GEMINI
+                        </div>
+
+                    {% endif %}
+
+
+                    <!-- RECIPE NAME -->
+
+                    <div class="recipe-title">
+
+                        <h2>
+                            {{ recipe.emoji or "🍽️" }}
+                            {{ recipe.name }}
+                        </h2>
+
+                    </div>
+
+
+                    <!-- RECIPE INFORMATION -->
+
+                    <div class="recipe-info">
+
+                        <span class="info-tag">
+                            🍴 {{ recipe.category }}
+                        </span>
+
+                        <span class="info-tag">
+                            🌍 {{ recipe.area }}
+                        </span>
+
+                        <span class="info-tag">
+                            ⏱️ {{ recipe.time or "Time not available" }}
+                        </span>
+
+                    </div>
+
+
+                    <!-- INGREDIENTS -->
+
+                    <h3>🥕 Ingredients Required</h3>
+
+                    {% if recipe.ingredients %}
+
+                        <ul>
+
+                            {% for item in recipe.ingredients %}
+
+                                <li>
+
+                                    {% if item is mapping %}
+
+                                        {% if item.measure %}
+                                            {{ item.measure }} -
+                                        {% endif %}
+
+                                        {{ item.name }}
+
+                                    {% else %}
+
+                                        {{ item }}
+
+                                    {% endif %}
+
+                                </li>
+
+                            {% endfor %}
+
+                        </ul>
+
+                    {% else %}
+
+                        <p>Ingredients are not available.</p>
+
+                    {% endif %}
+
+
+                    <!-- PREPARATION INSTRUCTIONS -->
+
+                    <h3>👩‍🍳 Step-by-Step Preparation</h3>
+
+                    {% if recipe.instructions %}
+
+                        <ol>
+
+                            {% for step in recipe.instructions %}
+
+                                <li>{{ step }}</li>
+
+                            {% endfor %}
+
+                        </ol>
+
+                    {% else %}
+
+                        <p>Preparation instructions are not available.</p>
+
+                    {% endif %}
+
+
+                    <!-- YOUTUBE VIDEO -->
+
+                    {% if recipe.youtube %}
+
+                        <a
+                            href="{{ recipe.youtube }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="video-link"
+                        >
+                            ▶ Watch Cooking Video
+                        </a>
+
+                    {% endif %}
+
+
+                    <!-- ORIGINAL RECIPE SOURCE -->
+
+                    {% if recipe.source %}
+
+                        <a
+                            href="{{ recipe.source }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="source-link"
+                        >
+                            🔗 View Original Recipe
+                        </a>
+
+                    {% endif %}
+
+                </div>
+
+            {% endfor %}
+
+
+        {% elif not error_message and not search %}
+
+            <div class="no-result">
+
+                <h2>🍽️ Discover New Recipes!</h2>
+
+                <p>
+                    Enter any dish name or ingredient above
+                    to discover delicious recipes.
+                </p>
+
+                <p style="margin-top: 12px;">
+                    ✨ If a recipe is unavailable, Gemini AI
+                    can generate a recipe for you!
+                </p>
+
+            </div>
+
+
+        {% elif not error_message and search %}
+
+            <div class="no-result">
+
+                <h2>😕 Recipe Not Found!</h2>
+
+                <p>
+                    We couldn't find a matching recipe.
+                    Please try another food name.
+                </p>
+
+            </div>
+
+        {% endif %}
+
+
+        <!-- BACK BUTTON -->
+
+        <center>
+
+            <a href="{{ url_for('dashboard') }}" class="back-btn">
+                ← Back to Dashboard
+            </a>
+
+        </center>
+
+    </div>
+
+</body>
+
+</html>
