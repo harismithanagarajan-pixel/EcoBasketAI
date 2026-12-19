@@ -62,6 +62,15 @@ IMG_SIZE = 128
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
 
+
+def allowed_file(filename):
+    """Return True only for supported image file extensions."""
+    return (
+        bool(filename)
+        and "." in filename
+        and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
+    )
+
 os.makedirs(os.path.dirname(DATABASE_PATH), exist_ok=True)
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
@@ -497,9 +506,7 @@ def login_required(route_function):
 # ==========================================
 
 def get_expiry_status(expiry_date):
-
     try:
-
         expiry = datetime.strptime(
             expiry_date, "%Y-%m-%d"
         ).date()
@@ -515,68 +522,21 @@ def get_expiry_status(expiry_date):
         return "Fresh"
 
     except (ValueError, TypeError):
-
         return "Unknown"
 
 
-# ==========================================
-# FOOD WASTE SUGGESTIONS
-# ==========================================
+def get_food_waste_suggestion(item):
+    """Give a simple suggestion based on an inventory item's expiry status."""
+    status = get_expiry_status(item["expiry_date"])
+    name = item["item_name"] or "this item"
 
-def get_food_waste_suggestion(item_name, category):
-
-    item = item_name.strip().lower()
-    category = category.strip().lower()
-
-    suggestions = {
-        "apple": "Prepare apple juice or fruit salad.",
-        "banana": "Prepare banana smoothie or pancakes.",
-        "orange": "Prepare fresh orange juice.",
-        "grape": "Prepare grape juice or fruit salad.",
-        "guava": "Prepare guava juice.",
-        "strawberry": "Prepare a strawberry smoothie.",
-        "carrot": "Prepare carrot soup or salad.",
-        "tomato": "Prepare tomato soup or sauce.",
-        "potato": "Prepare mashed potatoes or potato curry.",
-        "onion": "Use it in vegetable curry or soup.",
-        "milk": "Check freshness and storage instructions.",
-        "curd": "Use in curd rice if still fresh.",
-        "cheese": "Use in sandwiches or pasta.",
-        "butter": "Use in cooking or baking.",
-        "bread": "Prepare toast or sandwiches.",
-        "cake": "Use in a dessert if still fresh.",
-        "cookies": "Enjoy with milk if still fresh."
-    }
-
-    if item in suggestions:
-        return suggestions[item]
-
-    category_suggestions = {
-        "fruits": "Prepare fruit juice or fruit salad.",
-        "vegetables": "Prepare vegetable soup or salad.",
-        "dairy": "Check freshness and storage instructions.",
-        "bakery": "Prepare toast or a suitable snack.",
-        "other": "Check the item's condition before using it."
-    }
-
-    return category_suggestions.get(
-        category,
-        "Check the item's condition before using it."
-    )
-
-
-# ==========================================
-# IMAGE VALIDATION
-# ==========================================
-
-def allowed_file(filename):
-
-    return (
-        "." in filename
-        and filename.rsplit(".", 1)[1].lower()
-        in ALLOWED_EXTENSIONS
-    )
-
+    if status == "Expired":
+        return f"{name} is expired. Please check its condition and discard it if unsafe."
+    if status == "Expiring Soon":
+        return f"Use {name} soon. Plan a meal with it to reduce food waste."
+    if status == "Fresh":
+        return f"{name} is still fresh. Store it properly to keep it fresh longer."
+    return f"Check the expiry date for {name}."
 
 # ==========================================
 # CART COUNT
@@ -683,6 +643,7 @@ def ai_assistant():
 
 # ==========================================
 # AI SHOPPING ASSISTANT CHAT API
+# GEMINI POWERED PRODUCT RECOMMENDATIONS
 # ==========================================
 
 @app.route("/ai-assistant/chat", methods=["POST"])
@@ -690,7 +651,7 @@ def ai_shopping_assistant():
 
     data = request.get_json(silent=True) or {}
 
-    message = str(data.get("message", "")).strip().lower()
+    message = str(data.get("message", "")).strip()
 
     if not message:
 
@@ -703,12 +664,159 @@ def ai_shopping_assistant():
 
     try:
 
-        products = []
+        # Get actual available products from database
+
+        available_products = conn.execute("""
+            SELECT id, name, category, price, description, stock
+            FROM products
+            WHERE stock > 0
+            ORDER BY category, name
+            LIMIT 100
+        """).fetchall()
+
+        if not available_products:
+
+            return jsonify({
+                "reply": "Sorry! No products are currently available.",
+                "products": []
+            })
+
+        product_catalogue = []
+
+        for p in available_products:
+
+            product_catalogue.append({
+                "id": p["id"],
+                "name": p["name"],
+                "category": p["category"],
+                "price": float(p["price"]),
+                "description": p["description"],
+                "stock": p["stock"]
+            })
+
+        recommended_ids = []
         reply = ""
 
+        # ======================================
+        # GEMINI AI RECOMMENDATION
+        # ======================================
+
+        if gemini_client:
+
+            try:
+
+                prompt = f"""
+You are EcoBasket AI, a friendly and intelligent
+grocery shopping assistant.
+
+CUSTOMER MESSAGE:
+{message}
+
+AVAILABLE PRODUCTS:
+{json.dumps(product_catalogue)}
+
+YOUR TASK:
+
+1. Understand what the customer wants.
+2. Recommend suitable products only from the
+   available product catalogue.
+3. Consider the customer's budget if mentioned.
+4. Consider healthy food preferences if mentioned.
+5. Recommend products from the requested category.
+6. Never invent products or prices.
+7. Never recommend products with zero stock.
+8. Give a short, friendly and useful explanation.
+9. Recommend a maximum of 8 products.
+
+IMPORTANT:
+Only return product IDs that exist in the catalogue.
+If no products match, return an empty ID list.
+
+RETURN ONLY VALID JSON IN THIS FORMAT:
+
+{{
+    "reply": "Your helpful response to the customer",
+    "recommended_product_ids": [1, 2, 3]
+}}
+"""
+
+                response = gemini_client.models.generate_content(
+                    model="gemini-3.8-flash",
+                    contents=prompt
+                )
+
+                ai_text = response.text.strip()
+
+                # Remove markdown formatting if returned by Gemini
+
+                ai_text = re.sub(
+                    r"^```(?:json)?\s*|\s*```$",
+                    "",
+                    ai_text
+                ).strip()
+
+                ai_result = json.loads(ai_text)
+
+                reply = str(
+                    ai_result.get(
+                        "reply",
+                        "Here are some products for you!"
+                    )
+                )
+
+                recommended_ids = ai_result.get(
+                    "recommended_product_ids",
+                    []
+                )
+
+                if not isinstance(recommended_ids, list):
+                    recommended_ids = []
+
+            except Exception as e:
+
+                print("Gemini Shopping Assistant Error:", e)
+
+                reply = ""
+                recommended_ids = []
+
+        # ======================================
+        # VALIDATE AI RECOMMENDATIONS
+        # ======================================
+
+        valid_ids = []
+
+        for product_id in recommended_ids:
+
+            try:
+
+                product_id = int(product_id)
+
+                if product_id not in valid_ids:
+                    valid_ids.append(product_id)
+
+            except (TypeError, ValueError):
+
+                continue
+
+        # Only accept IDs from actual available products
+
+        available_ids = {
+            p["id"] for p in available_products
+        }
+
+        valid_ids = [
+            product_id
+            for product_id in valid_ids
+            if product_id in available_ids
+        ]
+
+        # ======================================
+        # BUDGET VALIDATION
+        # ======================================
+
         budget_match = re.search(
-            r"(?:under|below|within|budget|for)\s*₹?\s*(\d+)|₹\s*(\d+)",
-            message
+            r"(?:under|below|within|budget(?:\s+of)?|for)\s*₹?\s*(\d{2,})|₹\s*(\d{2,})",
+            message.lower()
         )
 
         budget = None
@@ -716,134 +824,167 @@ def ai_shopping_assistant():
         if budget_match:
 
             budget = int(
-                budget_match.group(1) or budget_match.group(2)
+                budget_match.group(1)
+                or budget_match.group(2)
             )
 
-        category = None
+        if budget is not None:
 
-        if "fruit" in message:
-            category = "Fruits"
+            valid_ids = [
+                p["id"]
+                for p in available_products
+                if p["id"] in valid_ids
+                and float(p["price"]) <= budget
+            ]
 
-        elif "vegetable" in message:
-            category = "Vegetables"
+        # ======================================
+        # FETCH RECOMMENDED PRODUCTS
+        # ======================================
 
-        elif "dairy" in message or "milk" in message:
-            category = "Dairy"
+        products = []
 
-        elif "bakery" in message or "bread" in message:
-            category = "Bakery"
+        if valid_ids:
 
-        elif "snack" in message:
-            category = "Snacks"
+            placeholders = ",".join(
+                ["?"] * len(valid_ids)
+            )
 
-        elif "beverage" in message or "drink" in message:
-            category = "Beverages"
-
-        if "healthy" in message:
-
-            products = conn.execute("""
+            products = conn.execute(f"""
                 SELECT id, name, price, stock
                 FROM products
-                WHERE category IN ('Fruits', 'Vegetables')
+                WHERE id IN ({placeholders})
                 AND stock > 0
-                ORDER BY price ASC
-                LIMIT 8
-            """).fetchall()
+                ORDER BY category, name
+            """, valid_ids).fetchall()
 
-            reply = "Here are some healthy grocery suggestions! 🥗"
+        # ======================================
+        # FALLBACK IF GEMINI IS UNAVAILABLE
+        # ======================================
 
-        elif budget is not None:
+        if not products:
 
-            available = conn.execute("""
-                SELECT id, name, price, stock
-                FROM products
-                WHERE stock > 0
-                AND price <= ?
-                ORDER BY price ASC
-            """, (budget,)).fetchall()
+            lower_message = message.lower()
 
-            total = 0
+            category = None
 
-            for product in available:
+            if "fruit" in lower_message:
+                category = "Fruits"
 
-                if total + product["price"] <= budget:
+            elif "vegetable" in lower_message:
+                category = "Vegetables"
 
-                    products.append(product)
-                    total += product["price"]
+            elif "dairy" in lower_message or "milk" in lower_message:
+                category = "Dairy"
 
-                if len(products) == 5:
-                    break
+            elif "bakery" in lower_message or "bread" in lower_message:
+                category = "Bakery"
 
-            if products:
+            elif "snack" in lower_message:
+                category = "Snacks"
+
+            elif "beverage" in lower_message or "drink" in lower_message:
+                category = "Beverages"
+
+            if "healthy" in lower_message:
+
+                products = conn.execute("""
+                    SELECT id, name, price, stock
+                    FROM products
+                    WHERE category IN ('Fruits', 'Vegetables')
+                    AND stock > 0
+                    ORDER BY price ASC
+                    LIMIT 8
+                """).fetchall()
 
                 reply = (
-                    f"Here are products within your ₹{budget} budget! "
-                    f"Estimated total: ₹{total:.2f}"
+                    "Here are some healthy grocery suggestions! 🥗"
                 )
 
-            else:
-
-                reply = (
-                    f"Sorry! No available products fit your ₹{budget} budget."
-                )
-
-        elif category:
-
-            products = conn.execute("""
-                SELECT id, name, price, stock
-                FROM products
-                WHERE category = ?
-                AND stock > 0
-                ORDER BY name
-                LIMIT 10
-            """, (category,)).fetchall()
-
-            reply = f"Here are the available {category.lower()}! 😊"
-
-        else:
-
-            search_words = message.replace("?", "").split()
-
-            ignored_words = {
-                "show", "find", "give", "me", "some",
-                "please", "what", "have", "available",
-                "search", "want", "need", "the", "for",
-                "list", "products", "product", "get"
-            }
-
-            for word in search_words:
-
-                if len(word) < 3 or word in ignored_words:
-                    continue
+            elif budget is not None:
 
                 products = conn.execute("""
                     SELECT id, name, price, stock
                     FROM products
                     WHERE stock > 0
-                    AND (
-                        name LIKE ?
-                        OR description LIKE ?
-                    )
+                    AND price <= ?
+                    ORDER BY price ASC
                     LIMIT 8
-                """, (
-                    "%" + word + "%",
-                    "%" + word + "%"
-                )).fetchall()
+                """, (budget,)).fetchall()
 
-                if products:
-                    break
+                reply = (
+                    f"Here are available products within "
+                    f"your ₹{budget} budget! 💰"
+                )
 
-            if products:
+            elif category:
 
-                reply = "I found these products for you! 🛒"
+                products = conn.execute("""
+                    SELECT id, name, price, stock
+                    FROM products
+                    WHERE category = ?
+                    AND stock > 0
+                    ORDER BY name
+                    LIMIT 8
+                """, (category,)).fetchall()
+
+                reply = (
+                    f"Here are the available "
+                    f"{category.lower()}! 😊"
+                )
 
             else:
 
-                reply = (
-                    "Sorry! I couldn't find matching products. "
-                    "Try searching for fruits, vegetables, milk, "
-                    "bread or snacks."
-                )
+                search_words = lower_message.replace(
+                    "?", ""
+                ).split()
+
+                ignored_words = {
+                    "show", "find", "give", "me", "some",
+                    "please", "what", "have", "available",
+                    "search", "want", "need", "the", "for",
+                    "list", "products", "product", "get",
+                    "can", "you", "i", "am", "looking"
+                }
+
+                for word in search_words:
+
+                    if len(word) < 3 or word in ignored_words:
+                        continue
+
+                    products = conn.execute("""
+                        SELECT id, name, price, stock
+                        FROM products
+                        WHERE stock > 0
+                        AND (
+                            name LIKE ?
+                            OR description LIKE ?
+                            OR category LIKE ?
+                        )
+                        LIMIT 8
+                    """, (
+                        "%" + word + "%",
+                        "%" + word + "%",
+                        "%" + word + "%"
+                    )).fetchall()
+
+                    if products:
+                        break
+
+                if products:
+
+                    reply = "I found these products for you! 🛒"
+
+                else:
+
+                    reply = (
+                        "Sorry! I couldn't find matching products. "
+                        "Try searching for fruits, vegetables, "
+                        "milk, bread or snacks."
+                    )
+
+        # ======================================
+        # FINAL RESPONSE
+        # ======================================
 
         return jsonify({
 
@@ -877,129 +1018,68 @@ def ai_shopping_assistant():
 
 
 # ==========================================
-# ADD TO CART
+# ADD PRODUCT TO CART
 # ==========================================
-
-@app.route("/api/cart/add", methods=["POST"])
-def add_to_cart():
-
-    if "user_id" not in session:
-
-        return jsonify({
-            "success": False,
-            "message": "Please login to add products to your cart.",
-            "login_required": True
-        }), 401
-
-    data = request.get_json(silent=True) or {}
+@app.route("/cart/add/<int:product_id>", methods=["POST"])
+@app.route("/add_to_cart/<int:product_id>", methods=["POST"])
+@login_required
+def add_to_cart(product_id):
 
     try:
-
-        product_id = int(data.get("product_id"))
-        quantity = int(data.get("quantity", 1))
-
-        if product_id <= 0 or quantity <= 0:
+        quantity = int(request.form.get("quantity", 1))
+        if quantity < 1:
             raise ValueError
-
     except (TypeError, ValueError):
-
-        return jsonify({
-            "success": False,
-            "message": "Invalid product or quantity."
-        }), 400
+        flash("Please enter a valid quantity.")
+        return redirect(url_for("home"))
 
     conn = get_db_connection()
-
     try:
-
-        conn.execute("BEGIN IMMEDIATE")
-
-        product = conn.execute("""
-            SELECT id, name, price, stock
-            FROM products
-            WHERE id = ?
-        """, (product_id,)).fetchone()
+        product = conn.execute(
+            "SELECT id, name, stock FROM products WHERE id = ?",
+            (product_id,)
+        ).fetchone()
 
         if product is None:
+            flash("Product not found.")
+            return redirect(url_for("home"))
 
-            conn.rollback()
+        if product["stock"] < quantity:
+            flash(f"Only {product['stock']} units of {product['name']} are available.")
+            return redirect(url_for("home"))
 
-            return jsonify({
-                "success": False,
-                "message": "Product not found."
-            }), 404
+        existing = conn.execute(
+            "SELECT quantity FROM cart_items WHERE user_id = ? AND product_id = ?",
+            (session["user_id"], product_id)
+        ).fetchone()
 
-        existing = conn.execute("""
-            SELECT quantity
-            FROM cart_items
-            WHERE user_id = ?
-            AND product_id = ?
-        """, (
-            session["user_id"],
-            product_id
-        )).fetchone()
-
-        current_quantity = (
-            existing["quantity"] if existing else 0
-        )
-
-        new_quantity = current_quantity + quantity
-
+        new_quantity = quantity + (existing["quantity"] if existing else 0)
         if new_quantity > product["stock"]:
-
-            conn.rollback()
-
-            return jsonify({
-                "success": False,
-                "message": f"Only {product['stock']} units available."
-            }), 400
+            flash(f"Only {product['stock']} units of {product['name']} are available.")
+            return redirect(url_for("home"))
 
         conn.execute("""
-            INSERT INTO cart_items
-            (user_id, product_id, quantity)
+            INSERT INTO cart_items (user_id, product_id, quantity)
             VALUES (?, ?, ?)
-
             ON CONFLICT(user_id, product_id)
             DO UPDATE SET quantity = excluded.quantity
-        """, (
-            session["user_id"],
-            product_id,
-            new_quantity
-        ))
-
+        """, (session["user_id"], product_id, new_quantity))
         conn.commit()
-
-        cart_total = conn.execute("""
-            SELECT COALESCE(SUM(quantity), 0) AS total
-            FROM cart_items
-            WHERE user_id = ?
-        """, (session["user_id"],)).fetchone()["total"]
-
-        return jsonify({
-            "success": True,
-            "message": f"{product['name']} added to your cart!",
-            "cart_count": cart_total
-        })
+        flash(f"{product['name']} added to your cart!")
 
     except Exception as e:
-
         conn.rollback()
-        print("Add to Cart Error:", e)
-
-        return jsonify({
-            "success": False,
-            "message": "Unable to add product to cart."
-        }), 500
-
+        print("Add To Cart Error:", e)
+        flash("Unable to add this product to your cart.")
     finally:
-
         conn.close()
+
+    return redirect(url_for("cart"))
 
 
 # ==========================================
 # VIEW CART
 # ==========================================
-
 @app.route("/cart")
 @login_required
 def cart():
@@ -1517,15 +1597,12 @@ def edit_grocery(id):
             expiry_date,
             price,
             product_id
-
         FROM groceries
-
         WHERE id = ?
         AND user_id = ?
     """, (id, session["user_id"])).fetchone()
 
     if grocery is None:
-
         conn.close()
         flash("Grocery item not found.")
         return redirect(url_for("dashboard"))
@@ -1540,7 +1617,6 @@ def edit_grocery(id):
         price = request.form.get("price", str(grocery["price"])).strip()
 
         try:
-
             quantity = int(quantity)
             price = float(price)
 
@@ -1553,16 +1629,13 @@ def edit_grocery(id):
             datetime.strptime(expiry_date, "%Y-%m-%d")
 
         except ValueError:
-
             conn.close()
             flash("Please enter valid grocery details.")
             return redirect(url_for("edit_grocery", id=id))
 
         try:
-
             conn.execute("""
                 UPDATE groceries
-
                 SET name = ?,
                     item_name = ?,
                     category = ?,
@@ -1570,7 +1643,6 @@ def edit_grocery(id):
                     unit = ?,
                     expiry_date = ?,
                     price = ?
-
                 WHERE id = ?
                 AND user_id = ?
             """, (
@@ -1586,15 +1658,12 @@ def edit_grocery(id):
             ))
 
             if grocery["product_id"]:
-
                 conn.execute("""
                     UPDATE products
-
                     SET name = ?,
                         category = ?,
                         price = ?,
                         stock = ?
-
                     WHERE id = ?
                 """, (
                     item_name,
@@ -1605,17 +1674,14 @@ def edit_grocery(id):
                 ))
 
             conn.commit()
-
             flash("Grocery updated successfully!")
 
         except Exception as e:
-
             conn.rollback()
             print("Edit Grocery Error:", e)
             flash("Unable to update grocery.")
 
         finally:
-
             conn.close()
 
         return redirect(url_for("dashboard"))
@@ -1639,7 +1705,6 @@ def delete_grocery(id):
     conn = get_db_connection()
 
     try:
-
         grocery = conn.execute("""
             SELECT product_id
             FROM groceries
@@ -1648,7 +1713,6 @@ def delete_grocery(id):
         """, (id, session["user_id"])).fetchone()
 
         if grocery is None:
-
             flash("Grocery item not found.")
             return redirect(url_for("dashboard"))
 
@@ -1661,7 +1725,6 @@ def delete_grocery(id):
         """, (id, session["user_id"]))
 
         if product_id:
-
             conn.execute("""
                 DELETE FROM cart_items
                 WHERE product_id = ?
@@ -1673,17 +1736,14 @@ def delete_grocery(id):
             """, (product_id,))
 
         conn.commit()
-
         flash("Grocery deleted successfully!")
 
     except Exception as e:
-
         conn.rollback()
         print("Delete Grocery Error:", e)
         flash("Unable to delete grocery.")
 
     finally:
-
         conn.close()
 
     return redirect(url_for("dashboard"))
@@ -1713,17 +1773,13 @@ def checkout():
                     products.stock,
                     products.image,
                     (cart_items.quantity * products.price) AS subtotal
-
                 FROM cart_items
-
                 JOIN products
                 ON cart_items.product_id = products.id
-
                 WHERE cart_items.user_id = ?
             """, (session["user_id"],)).fetchall()
 
             if not cart_items:
-
                 flash("Your cart is empty.")
                 return redirect(url_for("cart"))
 
@@ -1749,17 +1805,14 @@ def checkout():
         payment_method = request.form.get("payment_method", "").strip()
 
         if not customer_name or not address or not phone:
-
             flash("Please fill in all delivery details.")
             return redirect(url_for("checkout"))
 
         if not re.fullmatch(r"[0-9]{10}", phone):
-
             flash("Enter a valid 10-digit phone number.")
             return redirect(url_for("checkout"))
 
         if payment_method not in ["Cash on Delivery", "UPI"]:
-
             flash("Please select a valid payment method.")
             return redirect(url_for("checkout"))
 
@@ -1772,17 +1825,13 @@ def checkout():
                 products.name,
                 products.price,
                 products.stock
-
             FROM cart_items
-
             JOIN products
             ON cart_items.product_id = products.id
-
             WHERE cart_items.user_id = ?
         """, (session["user_id"],)).fetchall()
 
         if not cart_items:
-
             conn.rollback()
             flash("Your cart is empty.")
             return redirect(url_for("cart"))
@@ -1793,15 +1842,9 @@ def checkout():
         )
 
         for item in cart_items:
-
             if item["quantity"] > item["stock"]:
-
                 conn.rollback()
-
-                flash(
-                    f"Insufficient stock for {item['name']}."
-                )
-
+                flash(f"Insufficient stock for {item['name']}.")
                 return redirect(url_for("cart"))
 
         cursor = conn.execute("""
@@ -1815,7 +1858,6 @@ def checkout():
                 order_status,
                 total_amount
             )
-
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             session["user_id"],
@@ -1840,7 +1882,6 @@ def checkout():
                     quantity,
                     price
                 )
-
                 VALUES (?, ?, ?, ?, ?)
             """, (
                 order_id,
@@ -1873,15 +1914,12 @@ def checkout():
         )
 
     except Exception as e:
-
         conn.rollback()
         print("Checkout Error:", e)
-
         flash("Unable to place your order. Please try again.")
         return redirect(url_for("cart"))
 
     finally:
-
         conn.close()
 
 
@@ -1896,7 +1934,6 @@ def order_success(order_id):
     conn = get_db_connection()
 
     try:
-
         order = conn.execute("""
             SELECT *
             FROM orders
@@ -1905,7 +1942,6 @@ def order_success(order_id):
         """, (order_id, session["user_id"])).fetchone()
 
         if order is None:
-
             flash("Order not found.")
             return redirect(url_for("home"))
 
@@ -1916,7 +1952,6 @@ def order_success(order_id):
         """, (order_id,)).fetchall()
 
     finally:
-
         conn.close()
 
     return render_template(
@@ -1929,7 +1964,6 @@ def order_success(order_id):
 # ==========================================
 # AI FRUIT FRESHNESS DETECTION
 # ==========================================
-
 @app.route("/predict", methods=["GET", "POST"])
 @login_required
 def predict():
@@ -1937,33 +1971,28 @@ def predict():
     if request.method == "POST":
 
         if model is None:
-
             flash("AI model is not available.")
             return redirect(url_for("predict"))
 
         if "fruit_image" not in request.files:
-
             flash("Please select a fruit image.")
             return redirect(url_for("predict"))
 
         file = request.files["fruit_image"]
 
         if file.filename == "":
-
             flash("No image selected.")
             return redirect(url_for("predict"))
 
         if not allowed_file(file.filename):
-
             flash("Please upload a JPG, JPEG or PNG image.")
             return redirect(url_for("predict"))
 
+        image_path = None
+
         try:
-
             filename = secure_filename(file.filename)
-
             timestamp = datetime.now().strftime("%Y%m%d%H%M%S%f")
-
             image_filename = timestamp + "_" + filename
 
             image_path = os.path.join(
@@ -1974,7 +2003,6 @@ def predict():
             file.save(image_path)
 
             with Image.open(image_path) as uploaded_image:
-
                 image = uploaded_image.convert("RGB")
                 image = image.resize((IMG_SIZE, IMG_SIZE))
                 image_array = np.array(image) / 255.0
@@ -1987,7 +2015,6 @@ def predict():
             )
 
             predicted_index = int(np.argmax(predictions[0]))
-
             predicted_category = categories[predicted_index]
 
             confidence = float(
@@ -1995,73 +2022,33 @@ def predict():
             )
 
             if predicted_category.startswith("Fresh"):
-
                 freshness = "FRESH"
-
-                fruit_name = predicted_category.replace(
-                    "Fresh", ""
-                )
-
+                fruit_name = predicted_category.replace("Fresh", "")
             else:
-
                 freshness = "ROTTEN"
-
-                fruit_name = predicted_category.replace(
-                    "Rotten", ""
-                )
+                fruit_name = predicted_category.replace("Rotten", "")
 
             storage_recommendation = get_fruit_recommendation(
                 fruit_name,
                 freshness
             )
 
-            if freshness == "FRESH":
-
-                freshness_advice = (
-                    f"Your {fruit_name} was classified as fresh. "
-                    "Store it properly to maintain its quality."
-                )
-
-            else:
-
-                freshness_advice = (
-                    f"Your {fruit_name} was classified as rotten. "
-                    "Avoid consuming fruit that shows signs of spoilage."
-                )
-
             return render_template(
                 "predict.html",
-                prediction=predicted_category,
+                predicted_category=predicted_category,
                 fruit_name=fruit_name,
                 freshness=freshness,
                 confidence=round(confidence, 2),
-                image_filename=image_filename,
                 storage_recommendation=storage_recommendation,
-                freshness_advice=freshness_advice
+                image_filename=image_filename
             )
 
         except Exception as e:
-
-            print("Prediction Error:", e)
-
-            flash("Unable to process the image. Please try another image.")
+            print("Fruit Prediction Error:", e)
+            flash("Unable to analyse the image. Please try again.")
             return redirect(url_for("predict"))
 
     return render_template("predict.html")
-
-
-# ==========================================
-# DISPLAY UPLOADED IMAGE
-# ==========================================
-
-@app.route("/uploads/<filename>")
-@login_required
-def uploaded_file(filename):
-
-    return send_from_directory(
-        app.config["UPLOAD_FOLDER"],
-        filename
-    )
 
 
 # ==========================================
@@ -2439,9 +2426,12 @@ def recipe_suggestions():
 if __name__ == "__main__":
 
     initialize_database()
+    _database_initialized = True
 
     app.run(
         debug=True,
         host="127.0.0.1",
         port=5000
     )
+
+
