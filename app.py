@@ -1299,6 +1299,77 @@ def checkout():
 @app.route("/order-success/<int:order_id>")
 @login_required
 def order_success(order_id):
+    # ==========================================
+# MY ORDERS
+# ==========================================
+
+@app.route("/my-orders")
+@login_required
+def my_orders():
+
+    conn = get_db_connection()
+
+    try:
+        orders = conn.execute("""
+            SELECT *
+            FROM orders
+            WHERE user_id = ?
+            ORDER BY created_at DESC
+        """, (session["user_id"],)).fetchall()
+
+    finally:
+        conn.close()
+
+    return render_template("my_orders.html", orders=orders)
+
+
+# ==========================================
+# TRACK INDIVIDUAL ORDER
+# ==========================================
+
+@app.route("/track-order/<int:order_id>")
+@login_required
+def track_order(order_id):
+
+    conn = get_db_connection()
+
+    try:
+        order = conn.execute("""
+            SELECT *
+            FROM orders
+            WHERE id = ? AND user_id = ?
+        """, (order_id, session["user_id"])).fetchone()
+
+        if order is None:
+            flash("Order not found.")
+            return redirect(url_for("my_orders"))
+
+        order_items = conn.execute("""
+            SELECT *
+            FROM order_items
+            WHERE order_id = ?
+        """, (order_id,)).fetchall()
+
+    finally:
+        conn.close()
+
+    tracking_steps = [
+        "Placed",
+        "Confirmed",
+        "Packed",
+        "Shipped",
+        "Delivered"
+    ]
+
+    current_status = order["order_status"]
+
+    return render_template(
+        "track_order.html",
+        order=order,
+        order_items=order_items,
+        tracking_steps=tracking_steps,
+        current_status=current_status
+    )
     conn = get_db_connection()
     try:
         order = conn.execute("""
